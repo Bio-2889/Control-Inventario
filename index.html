@@ -2103,6 +2103,8 @@
 
   const filasComprobante = [];
   const itemsAdecuados = [];
+  const indicesDespachados = new Set();
+  const foliosAfectados = new Set();
   let primerPedido = null;
 
   for (const cb of checks) {
@@ -2110,6 +2112,9 @@
     const p = PEDIDOS_CARGADOS_CACHE[idx];
     if (!p) continue;
     if (!primerPedido) primerPedido = p;
+
+    indicesDespachados.add(idx);
+    if (p.folio != null) foliosAfectados.add(String(p.folio));
 
     const cantSolicitada = Number(p.cantidad) || 0;
     const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
@@ -2163,6 +2168,24 @@
       });
     }
   }
+
+  // Incluir en la declaración los ítems no despachados por falta de stock del mismo folio/solicitud
+  PEDIDOS_CARGADOS_CACHE.forEach((pNoDesp, idxNoDesp) => {
+    if (indicesDespachados.has(idxNoDesp)) return;
+    const mismoFolio = foliosAfectados.has(String(pNoDesp.folio));
+    const sinStock = (Number(pNoDesp.stockDisponible) || 0) <= 0 || (Number(pNoDesp.stockDisponible) || 0) < (Number(pNoDesp.cantidad) || 0);
+    if (mismoFolio && sinStock) {
+      const cantSolicitada = Number(pNoDesp.cantidad) || 0;
+      itemsAdecuados.push({
+        codigo: pNoDesp.id_insumo,
+        descripcion: pNoDesp.descripcion,
+        um: pNoDesp.um || "UN",
+        cantSolicitada,
+        cantDespachada: 0,
+        diferencia: 0 - cantSolicitada
+      });
+    }
+  });
 
   const hoyStr = new Date().toLocaleDateString("es-CL");
   const htmlComprobante = generarHtmlComprobanteOriginal({
