@@ -493,15 +493,16 @@
           <thead class="table-dark">
             <tr>
               <th>INSUMO</th>
-              <th class="text-center" style="width: 8%;">U.M.</th>
-              <th class="text-center" style="width: 12%;">CANT. PEDIDO</th>
-              <th class="text-center" style="width: 18%;">N° SOLICITUD</th>
-              <th class="text-center" style="width: 14%;">CANT. DESPACHADA</th>
-              <th class="text-center" style="width: 18%;">N° SALIDA</th>
+              <th class="text-center" style="width: 7%;">U.M.</th>
+              <th class="text-center" style="width: 11%;">CANT. PEDIDO</th>
+              <th class="text-center" style="width: 15%;">N° SOLICITUD</th>
+              <th class="text-center" style="width: 12%;">CANT. DESPACHADA</th>
+              <th class="text-center" style="width: 11%;">DIFERENCIA</th>
+              <th class="text-center" style="width: 15%;">N° SALIDA</th>
             </tr>
           </thead>
           <tbody id="tbodyReporteMensual">
-            <tr><td colspan="6" class="text-center text-muted py-4">Seleccione los parámetros y presione Generar.</td></tr>
+            <tr><td colspan="7" class="text-center text-muted py-4">Seleccione los parámetros y presione Generar.</td></tr>
           </tbody>
         </table>
       </div>
@@ -2287,6 +2288,7 @@
 
     const filas = Object.values(cons).map(x => ({
       ...x,
+      diferencia: x.cantPedido - x.cantDespachada,
       solicitudesTexto: x.sols.size ? Array.from(x.sols).join(", ") : "S/N",
       salidasTexto: x.sals.size ? Array.from(x.sals).join(", ") : "S/N"
     }));
@@ -2298,31 +2300,36 @@
 
     const tbody = document.getElementById("tbodyReporteMensual");
     if (!filas.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No se encontraron movimientos en el ciclo seleccionado.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No se encontraron movimientos en el ciclo seleccionado.</td></tr>';
       return;
     }
-    tbody.innerHTML = filas.map(item => `
+    tbody.innerHTML = filas.map(item => {
+      const claseDif = item.diferencia > 0
+        ? "text-danger fw-bold"
+        : (item.diferencia < 0 ? "text-warning fw-bold" : "text-muted");
+      return `
       <tr>
         <td><strong>${item.insumo}</strong> <small class="text-muted">(${item.codigo})</small></td>
         <td class="text-center">${item.um}</td>
         <td class="text-center fw-bold text-primary">${item.cantPedido}</td>
         <td class="text-center"><span class="badge bg-secondary">${item.solicitudesTexto}</span></td>
         <td class="text-center fw-bold text-success">${item.cantDespachada}</td>
+        <td class="text-center ${claseDif}">${item.diferencia}</td>
         <td class="text-center"><span class="badge bg-dark">${item.salidasTexto}</span></td>
-      </tr>
-    `).join("");
+      </tr>`;
+    }).join("");
   }
 
   function descargarPdfReporteMensual() {
     if (!ULTIMO_REPORTE_MENSUAL) return;
     const { sucursal, mes, anio, filas } = ULTIMO_REPORTE_MENSUAL;
     const rows = filas.map(f =>
-      `<tr><td>${f.insumo} (${f.codigo})</td><td>${f.um}</td><td>${f.cantPedido}</td><td>${f.solicitudesTexto}</td><td>${f.cantDespachada}</td><td>${f.salidasTexto}</td></tr>`
+      `<tr><td>${f.insumo} (${f.codigo})</td><td>${f.um}</td><td>${f.cantPedido}</td><td>${f.solicitudesTexto}</td><td>${f.cantDespachada}</td><td>${f.diferencia}</td><td>${f.salidasTexto}</td></tr>`
     ).join("");
     imprimirHtmlEnVentana(`Reporte_${sucursal}_${mes}_${anio}`, `
       <h3>REPORTE MENSUAL (${mes}/${anio})</h3>
       <p><strong>Sucursal:</strong> ${sucursal}</p>
-      <table><thead><tr><th>Insumo</th><th>U.M.</th><th>Cant. Pedido</th><th>N° Solicitud</th><th>Cant. Despachada</th><th>N° Salida</th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr><th>Insumo</th><th>U.M.</th><th>Cant. Pedido</th><th>N° Solicitud</th><th>Cant. Despachada</th><th>Diferencia</th><th>N° Salida</th></tr></thead><tbody>${rows}</tbody></table>
     `);
   }
 
