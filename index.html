@@ -75,6 +75,13 @@
     .bioclinic-toast.toast-info { border-left-color: #0dcaf0; }
     .table-carro { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
     .badge-stock-size { min-width: 75px; display: inline-block; }
+    .box-declaracion {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #244b83;
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
   </style>
 </head>
 <body>
@@ -542,6 +549,28 @@
         </table>
       </div>
     </div>
+
+    <!-- DECLARACIÓN DE SOLICITUD -->
+    <div id="bloqueDeclaracionPedido" class="box-declaracion mb-4">
+      <h6 class="label-bold text-primary mb-2"><i class="bi bi-file-earmark-check-fill me-1"></i> Declaración Responsable de Solicitud</h6>
+      <p id="textoDeclaracionPedido" class="small text-dark mb-2">
+        Declaro que los insumos y cantidades solicitadas corresponden a requerimientos operativos reales de la sucursal seleccionada y serán utilizados conforme a los procedimientos internos de Laboratorio Bioclinic.
+      </p>
+      <div class="row g-2 align-items-center">
+        <div class="col-md-7">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="chkDeclaracionPedido">
+            <label class="form-check-label small fw-semibold text-dark" for="chkDeclaracionPedido">
+              Acepto y confirmo la declaración de este pedido.
+            </label>
+          </div>
+        </div>
+        <div class="col-md-5">
+          <input type="text" class="form-control form-control-sm" id="declaracionNombre" placeholder="Nombre / cargo declarante (opcional)">
+        </div>
+      </div>
+    </div>
+
     <button type="button" onclick="enviarPedidoFijoAlServidor()" class="btn btn-success w-100 p-3 fw-bold fs-5" id="btnEnviarPedido">
       <i class="bi bi-send-check-fill me-1"></i> Despachar Solicitud de Pedido a Bodega
     </button>
@@ -1711,7 +1740,16 @@
 
   async function enviarPedidoFijoAlServidor() {
     const suc = document.getElementById("pedidoSucursalOrigen").value;
-    const notas = document.getElementById("pedidoNotas").value.trim();
+    const notasBase = document.getElementById("pedidoNotas").value.trim();
+    const chkDeclaracion = document.getElementById("chkDeclaracionPedido");
+    const declaranteNombre = (document.getElementById("declaracionNombre")?.value || "").trim();
+
+    if (chkDeclaracion && !chkDeclaracion.checked) {
+      mostrarNotificacion("Debe aceptar la declaración antes de despachar la solicitud.", "error");
+      chkDeclaracion.focus();
+      return;
+    }
+
     const items = [];
     document.querySelectorAll(".cantidad-solicitar").forEach(inp => {
       const cant = parseFloat(inp.value) || 0;
@@ -1731,6 +1769,11 @@
       return;
     }
 
+    const textoDeclaracion = declaranteNombre
+      ? `Declaración aceptada por: ${declaranteNombre}`
+      : "Declaración aceptada";
+    const notasFinales = notasBase ? `${notasBase} | ${textoDeclaracion}` : textoDeclaracion;
+
     const { data: ult } = await db.from("pedidos").select("folio").order("folio", { ascending: false }).limit(1);
     const folio = (ult && ult.length ? Number(ult[0].folio) || 0 : 0) + 1;
     const ahoraIso = new Date().toISOString();
@@ -1745,7 +1788,7 @@
       um: it.um,
       cantidad: it.cantidad,
       estado: "PENDIENTE_COORDINADOR",
-      notas,
+      notas: notasFinales,
       observacion: it.observacion,
       fecha_hora_solicitud: ahoraIso,
       fecha_hora_coordinador: esCoord ? ahoraIso : null,
@@ -1764,7 +1807,7 @@
       numero: folio,
       entregadoA: suc,
       fecha: hoyStr,
-      notas,
+      notas: notasFinales,
       incluirFirmaEntrega: true,
       filas: items.map(it => {
         const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(it.id_insumo));
@@ -1784,6 +1827,8 @@
     document.querySelectorAll(".cantidad-solicitar").forEach(i => i.value = "0");
     document.querySelectorAll(".observacion-solicitar").forEach(o => o.value = "");
     document.getElementById("pedidoNotas").value = "";
+    if (chkDeclaracion) chkDeclaracion.checked = false;
+    if (document.getElementById("declaracionNombre")) document.getElementById("declaracionNombre").value = "";
     mostrarNotificacion(`¡Solicitud de Pedido N° ${folio} enviada con éxito!`);
   }
 
@@ -2345,6 +2390,9 @@
       const el = document.getElementById(id);
       if (el) el.innerHTML = "";
     });
+
+    if (document.getElementById("chkDeclaracionPedido")) document.getElementById("chkDeclaracionPedido").checked = false;
+    if (document.getElementById("declaracionNombre")) document.getElementById("declaracionNombre").value = "";
 
     document.getElementById("seccionApp").classList.add("d-none");
     document.getElementById("seccionLogin").classList.remove("d-none");
