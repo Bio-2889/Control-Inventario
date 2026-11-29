@@ -2103,8 +2103,10 @@
 
   const filasComprobante = [];
   const itemsAdecuados = [];
-  const indicesDespachados = new Set();
+  const idsPedidosDespachados = new Set();
+  const codigosDespachados = new Set();
   const foliosAfectados = new Set();
+  const sucursalesAfectadas = new Set();
   let primerPedido = null;
 
   for (const cb of checks) {
@@ -2113,8 +2115,10 @@
     if (!p) continue;
     if (!primerPedido) primerPedido = p;
 
-    indicesDespachados.add(idx);
-    if (p.folio != null) foliosAfectados.add(String(p.folio));
+    idsPedidosDespachados.add(String(p.id));
+    codigosDespachados.add(String(p.id_insumo));
+    if (p.folio != null && String(p.folio).trim() !== "") foliosAfectados.add(String(p.folio));
+    if (p.sucursal) sucursalesAfectadas.add(String(p.sucursal));
 
     const cantSolicitada = Number(p.cantidad) || 0;
     const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
@@ -2169,23 +2173,43 @@
     }
   }
 
-  // Incluir en la declaración los ítems no despachados por falta de stock del mismo folio/solicitud
-  PEDIDOS_CARGADOS_CACHE.forEach((pNoDesp, idxNoDesp) => {
-    if (indicesDespachados.has(idxNoDesp)) return;
-    const mismoFolio = foliosAfectados.has(String(pNoDesp.folio));
-    const sinStock = (Number(pNoDesp.stockDisponible) || 0) <= 0 || (Number(pNoDesp.stockDisponible) || 0) < (Number(pNoDesp.cantidad) || 0);
-    if (mismoFolio && sinStock) {
-      const cantSolicitada = Number(pNoDesp.cantidad) || 0;
-      itemsAdecuados.push({
-        codigo: pNoDesp.id_insumo,
-        descripcion: pNoDesp.descripcion,
-        um: pNoDesp.um || "UN",
-        cantSolicitada,
-        cantDespachada: 0,
-        diferencia: 0 - cantSolicitada
-      });
-    }
-  });
+  // Buscar todos los ítems de la misma solicitud (folio) que quedaron sin despachar en este lote
+  if (foliosAfectados.size > 0) {
+    const foliosNums = Array.from(foliosAfectados)
+      .map(f => (/^\d+$/.test(f) ? Number(f) : f));
+
+    const { data: restoSolicitud } = await db
+      .from("pedidos")
+      .select("*")
+      .in("folio", foliosNums);
+
+    const stockActualMap = {};
+    INSUMOS_MONITOR_CACHE.forEach(i => { stockActualMap[String(i.id)] = Number(i.stock) || 0; });
+
+    (restoSolicitud || []).forEach(pResto => {
+      const yaProcesado = idsPedidosDespachados.has(String(pResto.id)) || codigosDespachados.has(String(pResto.id_insumo));
+      if (yaProcesado) return;
+      if (String(pResto.estado || "").toUpperCase() === "DESPACHADO") return;
+
+      const cantSol = Number(pResto.cantidad) || 0;
+      if (cantSol <= 0) return;
+
+      const cod = String(pResto.id_insumo);
+      const stockReal = stockActualMap[cod] ?? 0;
+
+      // Si no hay stock suficiente para cubrir lo solicitado (o no se despachó), se registra el ajuste/recorte
+      if (stockReal < cantSol || stockReal <= 0) {
+        itemsAdecuados.push({
+          codigo: cod,
+          descripcion: pResto.descripcion,
+          um: pResto.um || "UN",
+          cantSolicitada: cantSol,
+          cantDespachada: 0,
+          diferencia: 0 - cantSol
+        });
+      }
+    });
+  }
 
   const hoyStr = new Date().toLocaleDateString("es-CL");
   const htmlComprobante = generarHtmlComprobanteOriginal({
