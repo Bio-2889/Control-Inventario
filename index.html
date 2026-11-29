@@ -75,13 +75,6 @@
     .bioclinic-toast.toast-info { border-left-color: #0dcaf0; }
     .table-carro { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
     .badge-stock-size { min-width: 75px; display: inline-block; }
-    .box-declaracion {
-      background-color: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-left: 4px solid #244b83;
-      border-radius: 8px;
-      padding: 14px 16px;
-    }
   </style>
 </head>
 <body>
@@ -551,27 +544,6 @@
       </div>
     </div>
 
-    <!-- DECLARACIÓN DE SOLICITUD -->
-    <div id="bloqueDeclaracionPedido" class="box-declaracion mb-4">
-      <h6 class="label-bold text-primary mb-2"><i class="bi bi-file-earmark-check-fill me-1"></i> Declaración Responsable de Solicitud</h6>
-      <p id="textoDeclaracionPedido" class="small text-dark mb-2">
-        Declaro que los insumos y cantidades solicitadas corresponden a requerimientos operativos reales de la sucursal seleccionada y serán utilizados conforme a los procedimientos internos de Laboratorio Bioclinic.
-      </p>
-      <div class="row g-2 align-items-center">
-        <div class="col-md-7">
-          <div class="form-check">
-            <input class="form-check-input" type="checkbox" id="chkDeclaracionPedido">
-            <label class="form-check-label small fw-semibold text-dark" for="chkDeclaracionPedido">
-              Acepto y confirmo la declaración de este pedido.
-            </label>
-          </div>
-        </div>
-        <div class="col-md-5">
-          <input type="text" class="form-control form-control-sm" id="declaracionNombre" placeholder="Nombre / cargo declarante (opcional)">
-        </div>
-      </div>
-    </div>
-
     <button type="button" onclick="enviarPedidoFijoAlServidor()" class="btn btn-success w-100 p-3 fw-bold fs-5" id="btnEnviarPedido">
       <i class="bi bi-send-check-fill me-1"></i> Despachar Solicitud de Pedido a Bodega
     </button>
@@ -971,6 +943,15 @@
     return isNaN(d.getTime()) ? String(val) : d.toLocaleString("es-CL");
   }
 
+  function fmtFechaCorta(fechaObj = new Date()) {
+    const d = fechaObj instanceof Date ? fechaObj : new Date(fechaObj);
+    if (isNaN(d.getTime())) return "";
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    return `${dd}-${mm}-${yyyy}`;
+  }
+
   function obtenerConfigUsuario(usuario, rol, sucursalesDb) {
     const u = (usuario || "").trim().toUpperCase();
     const r = (rol || "").trim().toUpperCase();
@@ -1156,6 +1137,117 @@
             <div class="linea-firma"></div>
             <strong>QUIEN RECIBE / SOLICITA</strong><br>
             <span>${entregadoA}</span>
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function generarHtmlDeclaracionAdecuacion({
+    solicitudNumero = "S/N",
+    sucursalDestino = "",
+    salidaNumero = "0",
+    fechaEmision = "",
+    solicitanteNombre = "Coordinador / Solicitante de Pedido",
+    itemsAdecuados = []
+  }) {
+    const filasHtml = itemsAdecuados.map(it => {
+      const dif = Number(it.diferencia) || 0;
+      const difTexto = dif > 0 ? `+${dif}` : `${dif}`;
+      return `
+        <tr>
+          <td style="text-align:center;">${it.codigo || ""}</td>
+          <td>${it.descripcion || ""}</td>
+          <td style="text-align:center;">${it.um || "UN"}</td>
+          <td style="text-align:center;">${it.cantSolicitada ?? 0}</td>
+          <td style="text-align:center;">${it.cantDespachada ?? 0}</td>
+          <td style="text-align:center; font-weight:bold;">${difTexto}</td>
+        </tr>
+      `;
+    }).join("");
+
+    return `
+      <style>
+        body { font-family: Arial, sans-serif; margin: 24px 32px; color: #111827; line-height: 1.4; }
+        .no-print { margin-bottom: 16px; }
+        .encabezado { text-align: center; margin-bottom: 18px; }
+        .encabezado .empresa { font-size: 13pt; font-weight: 800; color: #1a4a75; letter-spacing: 0.5px; }
+        .encabezado .titulo { font-size: 12.5pt; font-weight: 800; color: #111827; margin-top: 4px; text-transform: uppercase; }
+        .meta-box { border: 1px solid #9ca3af; background-color: #f9fafb; padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; font-size: 10pt; }
+        .meta-grid { width: 100%; border-collapse: collapse; }
+        .meta-grid td { padding: 3px 6px; vertical-align: top; }
+        .declaracion-box { margin-bottom: 18px; font-size: 10pt; }
+        .declaracion-titulo { font-weight: 800; font-size: 10pt; margin-bottom: 6px; text-transform: uppercase; }
+        .subtitulo-tabla { font-weight: 700; font-size: 10pt; margin-bottom: 8px; }
+        .tabla-adecuacion { width: 100%; border-collapse: collapse; margin-bottom: 36px; }
+        .tabla-adecuacion th { background-color: #e5e7eb; color: #111827; border: 1px solid #374151; padding: 7px 6px; font-size: 8.5pt; text-transform: uppercase; text-align: center; }
+        .tabla-adecuacion td { border: 1px solid #374151; padding: 6px 8px; font-size: 9pt; }
+        .firmas-grid { width: 100%; border-collapse: collapse; margin-top: 30px; }
+        .firmas-grid td { width: 45%; text-align: center; vertical-align: bottom; padding: 6px; }
+        .linea-firma { border-top: 1px solid #111827; width: 85%; margin: 48px auto 6px auto; }
+        .firma-cargo { font-size: 9.5pt; font-weight: 700; }
+        .firma-sub { font-size: 8.5pt; color: #4b5563; }
+        @media print { .no-print { display: none; } body { margin: 14px 20px; } }
+      </style>
+
+      <div class="no-print">
+        <button onclick="window.print()">Imprimir / Guardar PDF</button>
+      </div>
+
+      <div class="encabezado">
+        <div class="empresa">LABORATORIO BIOCLINIC</div>
+        <div class="titulo">DECLARACIÓN DE ADECUACIÓN Y MODIFICACIÓN DE SOLICITUD DE PEDIDO</div>
+      </div>
+
+      <div class="meta-box">
+        <table class="meta-grid">
+          <tr>
+            <td style="width: 50%;"><strong>Correspondiente a Solicitud N°:</strong> ${solicitudNumero}</td>
+            <td style="width: 50%;"><strong>Sucursal Destino:</strong> ${sucursalDestino}</td>
+          </tr>
+          <tr>
+            <td><strong>Generado en Salida N°:</strong> ${salidaNumero}</td>
+            <td><strong>Fecha de Emisión:</strong> ${fechaEmision}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="declaracion-box">
+        <div class="declaracion-titulo">DECLARACIÓN OFICIAL:</div>
+        <p style="margin: 0;">
+          En base a las estadísticas revisadas y la disponibilidad de inventario en bodega, se modifica la Solicitud de Pedido N° ${solicitudNumero} y se adecua formalmente a las cantidades despachadas en la Salida N° ${salidaNumero}.
+        </p>
+      </div>
+
+      <div class="subtitulo-tabla">Detalle de Insumos Adecuados:</div>
+      <table class="tabla-adecuacion">
+        <thead>
+          <tr>
+            <th style="width: 15%;">CÓDIGO</th>
+            <th style="width: 35%;">DESCRIPCIÓN MATERIAL</th>
+            <th style="width: 9%;">U.M.</th>
+            <th style="width: 13%;">CANT. SOLICITADA</th>
+            <th style="width: 13%;">CANT. DESPACHADA</th>
+            <th style="width: 15%;">DIFERENCIA / RECORTE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filasHtml}
+        </tbody>
+      </table>
+
+      <table class="firmas-grid">
+        <tr>
+          <td>
+            <div class="linea-firma"></div>
+            <div class="firma-cargo">${solicitanteNombre}</div>
+            <div class="firma-sub">Coordinador / Solicitante de Pedido</div>
+          </td>
+          <td style="width: 10%;"></td>
+          <td>
+            <div class="linea-firma"></div>
+            <div class="firma-cargo">Director Técnico (DT)</div>
+            <div class="firma-sub">Firma de Autorización y Adecuación</div>
           </td>
         </tr>
       </table>
@@ -1741,15 +1833,7 @@
 
   async function enviarPedidoFijoAlServidor() {
     const suc = document.getElementById("pedidoSucursalOrigen").value;
-    const notasBase = document.getElementById("pedidoNotas").value.trim();
-    const chkDeclaracion = document.getElementById("chkDeclaracionPedido");
-    const declaranteNombre = (document.getElementById("declaracionNombre")?.value || "").trim();
-
-    if (chkDeclaracion && !chkDeclaracion.checked) {
-      mostrarNotificacion("Debe aceptar la declaración antes de despachar la solicitud.", "error");
-      chkDeclaracion.focus();
-      return;
-    }
+    const notas = document.getElementById("pedidoNotas").value.trim();
 
     const items = [];
     document.querySelectorAll(".cantidad-solicitar").forEach(inp => {
@@ -1770,11 +1854,6 @@
       return;
     }
 
-    const textoDeclaracion = declaranteNombre
-      ? `Declaración aceptada por: ${declaranteNombre}`
-      : "Declaración aceptada";
-    const notasFinales = notasBase ? `${notasBase} | ${textoDeclaracion}` : textoDeclaracion;
-
     const { data: ult } = await db.from("pedidos").select("folio").order("folio", { ascending: false }).limit(1);
     const folio = (ult && ult.length ? Number(ult[0].folio) || 0 : 0) + 1;
     const ahoraIso = new Date().toISOString();
@@ -1789,7 +1868,7 @@
       um: it.um,
       cantidad: it.cantidad,
       estado: "PENDIENTE_COORDINADOR",
-      notas: notasFinales,
+      notas,
       observacion: it.observacion,
       fecha_hora_solicitud: ahoraIso,
       fecha_hora_coordinador: esCoord ? ahoraIso : null,
@@ -1808,7 +1887,7 @@
       numero: folio,
       entregadoA: suc,
       fecha: hoyStr,
-      notas: notasFinales,
+      notas,
       incluirFirmaEntrega: true,
       filas: items.map(it => {
         const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(it.id_insumo));
@@ -1828,8 +1907,6 @@
     document.querySelectorAll(".cantidad-solicitar").forEach(i => i.value = "0");
     document.querySelectorAll(".observacion-solicitar").forEach(o => o.value = "");
     document.getElementById("pedidoNotas").value = "";
-    if (chkDeclaracion) chkDeclaracion.checked = false;
-    if (document.getElementById("declaracionNombre")) document.getElementById("declaracionNombre").value = "";
     mostrarNotificacion(`¡Solicitud de Pedido N° ${folio} enviada con éxito!`);
   }
 
@@ -1964,7 +2041,7 @@
     const cant = parseFloat(document.getElementById("admin_cant_" + idx)?.value) || 0;
     const celda = document.getElementById("celda_check_" + idx);
     if (!p || !celda) return;
-    const sinStock = !(cant > 0 && cant <= p.stockDisponible);
+    const sinStock = !(cant >= 0 && cant <= p.stockDisponible);
     celda.innerHTML = `<input type="checkbox" class="check-pedido-item" data-index="${idx}" data-sin-stock="${sinStock ? "1" : "0"}" onchange="actualizarContadorSeleccionados()">${sinStock ? ` <i class="bi bi-x-circle-fill text-danger" title="Sin stock para despachar"></i>` : ""}`;
     actualizarContadorSeleccionados();
   }
@@ -2019,6 +2096,7 @@
     const correlativo = (ult && ult.length ? Number(ult[0].correlativo) || 0 : 0) + 1;
 
     const filasComprobante = [];
+    const itemsAdecuados = [];
     let primerPedido = null;
 
     for (const cb of checks) {
@@ -2027,6 +2105,7 @@
       if (!p) continue;
       if (!primerPedido) primerPedido = p;
 
+      const cantSolicitada = Number(p.cantidad) || 0;
       const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
       const venc = document.getElementById("admin_venc_" + idx).value || "S/V";
       const obs = (document.getElementById("admin_obs_" + idx).value || "").trim();
@@ -2060,6 +2139,17 @@
         fechaVencimiento: venc,
         observacion: obs
       });
+
+      if (cantFinal !== cantSolicitada) {
+        itemsAdecuados.push({
+          codigo: p.id_insumo,
+          descripcion: p.descripcion,
+          um: p.um || "UN",
+          cantSolicitada,
+          cantDespachada: cantFinal,
+          diferencia: cantFinal - cantSolicitada
+        });
+      }
     }
 
     const hoyStr = new Date().toLocaleDateString("es-CL");
@@ -2074,6 +2164,19 @@
     });
 
     imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
+
+    if (itemsAdecuados.length > 0) {
+      const solNum = primerPedido?.folio || "S/N";
+      const htmlDeclaracion = generarHtmlDeclaracionAdecuacion({
+        solicitudNumero: solNum,
+        sucursalDestino: primerPedido?.sucursal || "",
+        salidaNumero: correlativo,
+        fechaEmision: fmtFechaCorta(new Date()),
+        solicitanteNombre: primerPedido?.solicitante || "Coordinador / Solicitante de Pedido",
+        itemsAdecuados
+      });
+      imprimirHtmlEnVentana(`DECLARACION_AJUSTE_SOLICITUD_${solNum}_SALIDA_${correlativo}`, htmlDeclaracion);
+    }
 
     mostrarNotificacion(`Se despacharon ${checks.length} ítems bajo Salida N° ${correlativo}.`);
     cargarPedidosPendientesAdmin();
@@ -2397,9 +2500,6 @@
       const el = document.getElementById(id);
       if (el) el.innerHTML = "";
     });
-
-    if (document.getElementById("chkDeclaracionPedido")) document.getElementById("chkDeclaracionPedido").checked = false;
-    if (document.getElementById("declaracionNombre")) document.getElementById("declaracionNombre").value = "";
 
     document.getElementById("seccionApp").classList.add("d-none");
     document.getElementById("seccionLogin").classList.remove("d-none");
