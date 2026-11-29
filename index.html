@@ -2089,100 +2089,112 @@
   }
 
   async function procesarDespachoMasivoGlobal() {
-    const checks = document.querySelectorAll(".check-pedido-item:checked");
-    if (!checks.length) return;
+  const checks = document.querySelectorAll(".check-pedido-item:checked");
+  if (!checks.length) return;
 
-    const { data: ult } = await db.from("historial").select("correlativo").eq("tipo", "SALIDA").order("correlativo", { ascending: false }).limit(1);
-    const correlativo = (ult && ult.length ? Number(ult[0].correlativo) || 0 : 0) + 1;
+  const { data: ult } = await db
+    .from("historial")
+    .select("correlativo")
+    .eq("tipo", "SALIDA")
+    .order("correlativo", { ascending: false })
+    .limit(1);
 
-    const filasComprobante = [];
-    const itemsAdecuados = [];
-    let primerPedido = null;
+  const correlativo = (ult && ult.length ? Number(ult[0].correlativo) || 0 : 0) + 1;
 
-    for (const cb of checks) {
-      const idx = Number(cb.dataset.index);
-      const p = PEDIDOS_CARGADOS_CACHE[idx];
-      if (!p) continue;
-      if (!primerPedido) primerPedido = p;
+  const filasComprobante = [];
+  const itemsAdecuados = [];
+  let primerPedido = null;
 
-      const cantSolicitada = Number(p.cantidad) || 0;
-      const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
-      const venc = document.getElementById("admin_venc_" + idx).value || "S/V";
-      const obs = (document.getElementById("admin_obs_" + idx).value || "").trim();
+  for (const cb of checks) {
+    const idx = Number(cb.dataset.index);
+    const p = PEDIDOS_CARGADOS_CACHE[idx];
+    if (!p) continue;
+    if (!primerPedido) primerPedido = p;
 
-      await db.from("historial").insert({
-        operador: USUARIO_LOGUEADO,
-        tipo: "SALIDA",
-        destino_origen: p.sucursal,
-        referencia_nota: `Solicitud N° ${p.folio}`,
-        id_insumo: String(p.id_insumo),
-        descripcion: p.descripcion,
-        cantidad: cantFinal,
-        fecha_vencimiento: venc,
-        correlativo,
-        notas: obs,
-        bodega_origen: "BULNES"
-      });
+    const cantSolicitada = Number(p.cantidad) || 0;
+    const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
+    const venc = document.getElementById("admin_venc_" + idx).value || "S/V";
+    const obs = (document.getElementById("admin_obs_" + idx).value || "").trim();
 
-      const idFiltro = /^\d+$/.test(String(p.id_insumo)) ? Number(p.id_insumo) : p.id_insumo;
-      const nuevoStock = Math.max(0, Number(p.stockDisponible) - cantFinal);
-      await db.from(TABLA_INVENTARIO).update({ stock: nuevoStock }).eq("id", idFiltro);
-      await db.from("pedidos").update({ estado: "DESPACHADO", fecha_vencimiento: venc }).eq("id", p.id);
+    await db.from("historial").insert({
+      operador: USUARIO_LOGUEADO,
+      tipo: "SALIDA",
+      destino_origen: p.sucursal,
+      referencia_nota: `Solicitud N° ${p.folio}`,
+      id_insumo: String(p.id_insumo),
+      descripcion: p.descripcion,
+      cantidad: cantFinal,
+      fecha_vencimiento: venc,
+      correlativo,
+      notas: obs,
+      bodega_origen: "BULNES"
+    });
 
-      const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(p.id_insumo));
-      filasComprobante.push({
-        categoria: insCache?.categoria || "General",
+    const idFiltro = /^\d+$/.test(String(p.id_insumo)) ? Number(p.id_insumo) : p.id_insumo;
+    const nuevoStock = Math.max(0, Number(p.stockDisponible) - cantFinal);
+
+    await db.from(TABLA_INVENTARIO)
+      .update({ stock: nuevoStock })
+      .eq("id", idFiltro);
+
+    await db.from("pedidos")
+      .update({ estado: "DESPACHADO", fecha_vencimiento: venc })
+      .eq("id", p.id);
+
+    const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(p.id_insumo));
+    filasComprobante.push({
+      categoria: insCache?.categoria || "General",
+      codigo: p.id_insumo,
+      descripcion: p.descripcion,
+      um: p.um || "UN",
+      cantidad: cantFinal,
+      fechaVencimiento: venc,
+      observacion: obs
+    });
+
+    if (cantFinal !== cantSolicitada) {
+      itemsAdecuados.push({
         codigo: p.id_insumo,
         descripcion: p.descripcion,
         um: p.um || "UN",
-        cantidad: cantFinal,
-        fechaVencimiento: venc,
-        observacion: obs
+        cantSolicitada,
+        cantDespachada: cantFinal,
+        diferencia: cantFinal - cantSolicitada
       });
-
-      if (cantFinal !== cantSolicitada) {
-        itemsAdecuados.push({
-          codigo: p.id_insumo,
-          descripcion: p.descripcion,
-          um: p.um || "UN",
-          cantSolicitada,
-          cantDespachada: cantFinal,
-          diferencia: cantFinal - cantSolicitada
-        });
-      }
     }
-
-    const hoyStr = new Date().toLocaleDateString("es-CL");
-    const htmlComprobante = generarHtmlComprobanteOriginal({
-      tipoDocumento: "SALIDA",
-      numero: correlativo,
-      solicitudNumero: primerPedido?.folio || "",
-      entregadoA: primerPedido?.sucursal || "",
-      fecha: hoyStr,
-      incluirFirmaEntrega: true,
-      filas: filasComprobante
-    });
-
-    imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
-
-    if (itemsAdecuados.length > 0) {
-      const solNum = primerPedido?.folio || "S/N";
-      const htmlDeclaracion = generarHtmlDeclaracionAdecuacion({
-        solicitudNumero: solNum,
-        sucursalDestino: primerPedido?.sucursal || "",
-        salidaNumero: correlativo,
-        fechaEmision: fmtFechaCorta(new Date()),
-        solicitanteNombre: primerPedido?.solicitante || "Coordinador / Solicitante de Pedido",
-        itemsAdecuados
-      });
-      imprimirHtmlEnVentana(`DECLARACION_AJUSTE_SOLICITUD_${solNum}_SALIDA_${correlativo}`, htmlDeclaracion);
-    }
-
-    mostrarNotificacion(`Se despacharon ${checks.length} ítems bajo Salida N° ${correlativo}.`);
-    cargarPedidosPendientesAdmin();
-    recargarTablaMonitor();
   }
 
+  const hoyStr = new Date().toLocaleDateString("es-CL");
+  const htmlComprobante = generarHtmlComprobanteOriginal({
+    tipoDocumento: "SALIDA",
+    numero: correlativo,
+    solicitudNumero: primerPedido?.folio || "",
+    entregadoA: primerPedido?.sucursal || "",
+    fecha: hoyStr,
+    incluirFirmaEntrega: true,
+    filas: filasComprobante
+  });
+
+  let htmlFinal = htmlComprobante;
+  if (itemsAdecuados.length > 0) {
+    const solNum = primerPedido?.folio || "S/N";
+    const htmlDeclaracion = generarHtmlDeclaracionAdecuacion({
+      solicitudNumero: solNum,
+      sucursalDestino: primerPedido?.sucursal || "",
+      salidaNumero: correlativo,
+      fechaEmision: fmtFechaCorta(new Date()),
+      solicitanteNombre: primerPedido?.solicitante || "Coordinador / Solicitante de Pedido",
+      itemsAdecuados
+    });
+    htmlFinal += `<div style="page-break-before: always; break-before: page;"></div>${htmlDeclaracion}`;
+  }
+
+  imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlFinal);
+
+  mostrarNotificacion(`Se despacharon ${checks.length} ítems bajo Salida N° ${correlativo}.`);
+  cargarPedidosPendientesAdmin();
+  recargarTablaMonitor();
+}
   function poblarSelectorSucursalesTrazabilidad(filas) {
     const sel = document.getElementById("filtroSucursalTrazabilidad");
     if (!sel) return;
