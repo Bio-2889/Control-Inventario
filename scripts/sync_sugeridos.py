@@ -172,16 +172,32 @@ def leer_sugeridos_desde_excel(ruta_archivo: str) -> list[dict]:
   return registros
 
 
+def deduplicar_registros(registros: list[dict]) -> list[dict]:
+  dedup: dict[tuple[str, str, str], dict] = {}
+  for reg in registros:
+    clave = (
+        str(reg["periodo"]).strip(),
+        str(reg["origen_lista"]).strip(),
+        str(reg["codigo"]).strip(),
+    )
+    dedup[clave] = reg
+  return list(dedup.values())
+
+
 def sincronizar_a_supabase(registros: list[dict]):
-  if not registros:
+  registros_unicos = deduplicar_registros(registros)
+  if not registros_unicos:
     print(f"No se encontraron filas válidas para el periodo {PERIODO}.")
     return
 
-  endpoint = f"{SUPABASE_URL}/rest/v1/sugeridos_mensuales"
+  endpoint = (
+      f"{SUPABASE_URL}/rest/v1/sugeridos_mensuales"
+      "?on_conflict=periodo,origen_lista,codigo"
+  )
   tamano_lote = 200
 
-  for i in range(0, len(registros), tamano_lote):
-    lote = registros[i : i + tamano_lote]
+  for i in range(0, len(registros_unicos), tamano_lote):
+    lote = registros_unicos[i : i + tamano_lote]
     resp = requests.post(
         endpoint, headers=HEADERS_SUPABASE, json=lote, timeout=60
     )
@@ -191,11 +207,9 @@ def sincronizar_a_supabase(registros: list[dict]):
       )
 
   print(
-      f"Sincronización completada: {len(registros)} registros enviados para el"
-      f" periodo {PERIODO}."
+      f"Sincronización completada: {len(registros_unicos)} registros enviados"
+      f" para el periodo {PERIODO}."
   )
-
-
 def main():
   descargar_excel()
   registros = leer_sugeridos_desde_excel(RUTA_EXCEL)
