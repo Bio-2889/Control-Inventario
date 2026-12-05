@@ -550,70 +550,69 @@
   </div>
 
   <!-- 9. TRAZABILIDAD -->
-  <div id="panel-trazabilidad" class="tab-panel-content">
-    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-      <div>
-        <h5 class="label-bold m-0 text-primary"><i class="bi bi-diagram-3-fill me-2"></i>Trazabilidad de Solicitudes</h5>
-        <small class="text-muted fw-bold">Fechas y horas de solicitud, Coordinador, V°B° Director Técnico y vencimiento</small>
-      </div>
-      <div class="d-flex gap-2">
-        <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="cargarModuloTrazabilidad()">🔄 Actualizar Trazabilidad</button>
-        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="exportarTrazabilidadExcel()">
-          <i class="bi bi-file-earmark-excel-fill me-1"></i> Exportar Excel
-        </button>
-      </div>
+<div id="panel-trazabilidad" class="tab-panel-content">
+  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <div>
+      <h5 class="label-bold m-0 text-primary"><i class="bi bi-diagram-3-fill me-2"></i>Trazabilidad de Solicitudes</h5>
+      <small class="text-muted fw-bold">Fechas y horas de solicitud, Coordinador, V°B° Director Técnico y salida</small>
     </div>
+    <div class="d-flex gap-2">
+      <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="cargarModuloTrazabilidad()">🔄 Actualizar Trazabilidad</button>
+      <button type="button" class="btn btn-success btn-sm fw-bold" onclick="exportarTrazabilidadExcel()">
+        <i class="bi bi-file-earmark-excel-fill me-1"></i> Exportar Excel
+      </button>
+    </div>
+  </div>
 
-    <div class="row g-2 mb-3">
-      <div class="col-md-3">
-        <label class="form-label small fw-bold mb-1" for="filtroMesTrazabilidad">Mes</label>
-        <select id="filtroMesTrazabilidad" class="form-select form-select-sm" onchange="filtrarTrazabilidad()">
-          <option value="">Todos los meses</option>
-          <option value="2026-01">Enero 2026</option>
-          <option value="2026-02">Febrero 2026</option>
-          <option value="2026-03">Marzo 2026</option>
-          <option value="2026-04">Abril 2026</option>
-          <option value="2026-05">Mayo 2026</option>
-          <option value="2026-06">Junio 2026</option>
-          <option value="2026-07">Julio 2026</option>
-          <option value="2026-08">Agosto 2026</option>
-          <option value="2026-09">Septiembre 2026</option>
-          <option value="2026-10">Octubre 2026</option>
-          <option value="2026-11">Noviembre 2026</option>
-          <option value="2026-12">Diciembre 2026</option>
-        </select>
-      </div>
-      <div class="col-md-4">
-        <label class="form-label small fw-bold mb-1" for="filtroSucursalTrazabilidad">Sucursal</label>
-        <select id="filtroSucursalTrazabilidad" class="form-select form-select-sm" onchange="filtrarTrazabilidad()">
-          <option value="">Todas las sucursales</option>
-        </select>
-      </div>
-      <div class="col-md-5">
-        <label class="form-label small fw-bold mb-1" for="txtBuscarTrazabilidad">Búsqueda rápida</label>
-        <input type="text" id="txtBuscarTrazabilidad" class="form-control form-control-sm" placeholder="🔍 Filtrar por sucursal, insumo, solicitante o folio..." oninput="filtrarTrazabilidad()">
-      </div>
+  <div class="row g-2 mb-3">
+    <div class="col-md-3">
+      <label class="form-label small fw-bold mb-1" for="filtroMesTrazabilidad">Mes</label>
+      <select id="filtroMesTrazabilidad" class="form-select form-select-sm" onchange="filtrarTrazabilidad()">
+        <option value="">Todos los meses</option>
+        <option value="2026-01">Enero 2026</option>
+        <option value="2026-02">Febrero 2026</option>
+        <option value="2026-03">Marzo 2026</option>
+        <option value="2026-04">Abril 2026</option>
+        <option value="2026-05">Mayo 2026</option>
+        <option value="2026-06">Junio 2026</option>
+        <option value="2026-07">Julio 2026</option>
+        <option value="2026-08">Agosto 2026</option>
+        <option value="2026-09">Septiembre 2026</option>
+        <option value="2026-10">Octubre 2026</option>
+        <option value="2026-11">Noviembre 2026</option>
+        <option value="2026-12">Diciembre 2026</option>
+      </select>
     </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-bold mb-1" for="filtroSucursalTrazabilidad">Sucursal</label>
+      <select id="filtroSucursalTrazabilidad" class="form-select form-select-sm" onchange="filtrarTrazabilidad()">
+        <option value="">Todas las sucursales</option>
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label small fw-bold mb-1" for="txtBuscarTrazabilidad">Búsqueda rápida</label>
+      <input type="text" id="txtBuscarTrazabilidad" class="form-control form-control-sm" placeholder="🔍 Filtrar por sucursal, insumo, solicitante o folio..." oninput="filtrarTrazabilidad()">
+    </div>
+  </div>
 
-    <div class="table-responsive">
-      <table class="table table-striped table-bordered align-middle small">
-        <thead class="table-dark">
-          <tr>
-            <th>F. y Hora Solicitud</th>
-            <th>F. y Hora Aprob. Coordinador</th>
-            <th>F. y Hora V°B° Dir. Técnico</th>
-            <th>Sucursal</th>
-            <th>Insumo</th>
-            <th class="text-center">Cantidad</th>
-            <th class="text-center">U.M.</th>
-            <th class="text-center">Fecha Vcto</th>
-          </tr>
-        </thead>
-        <tbody id="tbodyTrazabilidad">
-          <tr><td colspan="8" class="text-center text-muted py-4">Cargando trazabilidad...</td></tr>
-        </tbody>
-      </table>
-    </div>
+  <div class="table-responsive">
+    <table class="table table-striped table-bordered align-middle small">
+      <thead class="table-dark">
+        <tr>
+          <th>F. y Hora Solicitud</th>
+          <th>F. y Hora Aprob. Coordinador</th>
+          <th>F. y Hora V°B° Dir. Técnico</th>
+          <th>Sucursal</th>
+          <th>Insumo</th>
+          <th class="text-center">Cantidad</th>
+          <th class="text-center">U.M.</th>
+          <th>F. y Hora Salida</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyTrazabilidad">
+        <tr><td colspan="8" class="text-center text-muted py-4">Cargando trazabilidad...</td></tr>
+      </tbody>
+    </table>
   </div>
 </div>
 
@@ -2266,146 +2265,147 @@
   }
 
   async function cargarModuloTrazabilidad() {
-    const tbody = document.getElementById("tbodyTrazabilidad");
-    if (!tbody) return;
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">⌛ Cargando trazabilidad...</td></tr>';
+  const tbody = document.getElementById("tbodyTrazabilidad");
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">⌛ Cargando trazabilidad...</td></tr>';
 
-    const { data: pedidos, error } = await db
-      .from("pedidos")
-      .select("*")
-      .order("id", { ascending: false })
-      .limit(500);
+  const { data: pedidos, error } = await db
+    .from("pedidos")
+    .select("*")
+    .order("id", { ascending: false })
+    .limit(500);
 
-    if (error) {
-      tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">Error al cargar trazabilidad: ${error.message}</td></tr>`;
-      return;
-    }
-
-    const { data: despachos } = await db
-      .from("historial")
-      .select("referencia_nota, id_insumo, fecha_vencimiento")
-      .eq("tipo", "SALIDA");
-
-    const vctoPorSol = {};
-    (despachos || []).forEach(h => {
-      const match = String(h.referencia_nota || "").match(/\d+/);
-      const folio = match ? match[0] : "";
-      if (folio) {
-        vctoPorSol[`${folio}_${String(h.id_insumo)}`] = h.fecha_vencimiento || "S/V";
-      }
-    });
-
-    TRAZABILIDAD_CACHE = (pedidos || []).map(p => ({
-      ...p,
-      vctoFinal: p.fecha_vencimiento || vctoPorSol[`${p.folio}_${String(p.id_insumo)}`] || "S/V"
-    }));
-
-    poblarSelectorSucursalesTrazabilidad(TRAZABILIDAD_CACHE);
-    filtrarTrazabilidad();
+  if (error) {
+    tbody.innerHTML = `<tr><td colspan="8" class="text-center text-danger py-3">Error al cargar trazabilidad: ${error.message}</td></tr>`;
+    return;
   }
 
-  function filtrarTrazabilidad() {
-    const mesSel = document.getElementById("filtroMesTrazabilidad")?.value || "";
-    const sucSel = (document.getElementById("filtroSucursalTrazabilidad")?.value || "").trim().toUpperCase();
-    const q = (document.getElementById("txtBuscarTrazabilidad")?.value || "").toLowerCase().trim();
+  const { data: despachos } = await db
+    .from("historial")
+    .select("referencia_nota, id_insumo, destino_origen, created_at")
+    .eq("tipo", "SALIDA")
+    .order("created_at", { ascending: false });
 
-    const lista = (TRAZABILIDAD_CACHE || []).filter(r => {
-      if (mesSel && obtenerClaveMes(r) !== mesSel) return false;
-      if (sucSel && normalizarTexto(r.sucursal) !== normalizarTexto(sucSel)) return false;
-      if (q) {
-        const coincide =
-          String(r.sucursal || "").toLowerCase().includes(q) ||
-          String(r.descripcion || "").toLowerCase().includes(q) ||
-          String(r.id_insumo || "").toLowerCase().includes(q) ||
-          String(r.folio || "").toLowerCase().includes(q) ||
-          String(r.solicitante || "").toLowerCase().includes(q);
-        if (!coincide) return false;
-      }
-      return true;
-    });
-
-    TRAZABILIDAD_FILTRADA_CACHE = lista;
-
-    const tbody = document.getElementById("tbodyTrazabilidad");
-    if (!tbody) return;
-    if (!lista.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No hay registros de trazabilidad para el filtro seleccionado.</td></tr>';
-      return;
+  const salidaPorSol = {};
+  (despachos || []).forEach(h => {
+    const match = String(h.referencia_nota || "").match(/\d+/);
+    const folio = match ? match[0] : "";
+    const clave = `${folio}_${String(h.id_insumo)}`;
+    if (folio && !salidaPorSol[clave]) {
+      salidaPorSol[clave] = h.created_at || null;
     }
+  });
 
-    tbody.innerHTML = lista.map(r => `
-      <tr>
-        <td><small>${fmtFechaHora(r.fecha_hora_solicitud || r.created_at)}</small></td>
-        <td><small>${fmtFechaHora(r.fecha_hora_coordinador)}</small></td>
-        <td><small>${fmtFechaHora(r.fecha_hora_dt)}</small></td>
-        <td><span class="badge bg-secondary">${r.sucursal || ""}</span></td>
-        <td><strong>${r.descripcion || ""}</strong> <small class="text-muted">(${r.id_insumo || ""})</small></td>
-        <td class="text-center fw-bold">${r.cantidad ?? 0}</td>
-        <td class="text-center">${r.um || "UN"}</td>
-        <td class="text-center"><span class="badge bg-light text-dark border">${r.vctoFinal}</span></td>
-      </tr>
-    `).join("");
+  TRAZABILIDAD_CACHE = (pedidos || []).map(p => ({
+    ...p,
+    fechaSalida: salidaPorSol[`${p.folio}_${String(p.id_insumo)}`] || null
+  }));
+
+  poblarSelectorSucursalesTrazabilidad(TRAZABILIDAD_CACHE);
+  filtrarTrazabilidad();
+}
+
+function filtrarTrazabilidad() {
+  const mesSel = document.getElementById("filtroMesTrazabilidad")?.value || "";
+  const sucSel = (document.getElementById("filtroSucursalTrazabilidad")?.value || "").trim().toUpperCase();
+  const q = (document.getElementById("txtBuscarTrazabilidad")?.value || "").toLowerCase().trim();
+
+  const lista = (TRAZABILIDAD_CACHE || []).filter(r => {
+    if (mesSel && obtenerClaveMes(r) !== mesSel) return false;
+    if (sucSel && normalizarTexto(r.sucursal) !== normalizarTexto(sucSel)) return false;
+    if (q) {
+      const coincide =
+        String(r.sucursal || "").toLowerCase().includes(q) ||
+        String(r.descripcion || "").toLowerCase().includes(q) ||
+        String(r.id_insumo || "").toLowerCase().includes(q) ||
+        String(r.folio || "").toLowerCase().includes(q) ||
+        String(r.solicitante || "").toLowerCase().includes(q);
+      if (!coincide) return false;
+    }
+    return true;
+  });
+
+  TRAZABILIDAD_FILTRADA_CACHE = lista;
+
+  const tbody = document.getElementById("tbodyTrazabilidad");
+  if (!tbody) return;
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No hay registros de trazabilidad para el filtro seleccionado.</td></tr>';
+    return;
   }
 
-  function exportarTrazabilidadExcel() {
-    const filas = TRAZABILIDAD_FILTRADA_CACHE.length ? TRAZABILIDAD_FILTRADA_CACHE : TRAZABILIDAD_CACHE;
-    if (!filas || !filas.length) {
-      mostrarNotificacion("No hay registros de trazabilidad para exportar.", "info");
-      return;
-    }
+  tbody.innerHTML = lista.map(r => `
+    <tr>
+      <td><small>${fmtFechaHora(r.fecha_hora_solicitud || r.created_at)}</small></td>
+      <td><small>${fmtFechaHora(r.fecha_hora_coordinador)}</small></td>
+      <td><small>${fmtFechaHora(r.fecha_hora_dt)}</small></td>
+      <td><span class="badge bg-secondary">${r.sucursal || ""}</span></td>
+      <td><strong>${r.descripcion || ""}</strong> <small class="text-muted">(${r.id_insumo || ""})</small></td>
+      <td class="text-center fw-bold">${r.cantidad ?? 0}</td>
+      <td class="text-center">${r.um || "UN"}</td>
+      <td><small>${fmtFechaHora(r.fechaSalida)}</small></td>
+    </tr>
+  `).join("");
+}
 
-    const mesSel = document.getElementById("filtroMesTrazabilidad")?.value || "todos";
-    const sucSel = (document.getElementById("filtroSucursalTrazabilidad")?.value || "todas").replace(/[^a-zA-Z0-9_-]/g, "_");
-
-    const encabezados = [
-      "F. y Hora Solicitud",
-      "F. y Hora Aprob. Coordinador",
-      "F. y Hora V°B° Dir. Técnico",
-      "Sucursal",
-      "Código Insumo",
-      "Insumo",
-      "Cantidad",
-      "U.M.",
-      "Fecha Vcto",
-      "Solicitante",
-      "Folio",
-      "Estado"
-    ];
-
-    const escaparCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-
-    const lineas = [
-      encabezados.map(escaparCsv).join(";"),
-      ...filas.map(r => [
-        fmtFechaHora(r.fecha_hora_solicitud || r.created_at),
-        fmtFechaHora(r.fecha_hora_coordinador),
-        fmtFechaHora(r.fecha_hora_dt),
-        r.sucursal || "",
-        r.id_insumo || "",
-        r.descripcion || "",
-        r.cantidad ?? 0,
-        r.um || "UN",
-        r.vctoFinal || "S/V",
-        r.solicitante || "",
-        r.folio || "",
-        r.estado || ""
-      ].map(escaparCsv).join(";"))
-    ];
-
-    const bom = "\uFEFF";
-    const blob = new Blob([bom + lineas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `Trazabilidad_${sucSel}_${mesSel}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    mostrarNotificacion(`Se exportaron ${filas.length} filas a Excel (.csv).`);
+function exportarTrazabilidadExcel() {
+  const filas = TRAZABILIDAD_FILTRADA_CACHE.length ? TRAZABILIDAD_FILTRADA_CACHE : TRAZABILIDAD_CACHE;
+  if (!filas || !filas.length) {
+    mostrarNotificacion("No hay registros de trazabilidad para exportar.", "info");
+    return;
   }
 
+  const mesSel = document.getElementById("filtroMesTrazabilidad")?.value || "todos";
+  const sucSel = (document.getElementById("filtroSucursalTrazabilidad")?.value || "todas").replace(/[^a-zA-Z0-9_-]/g, "_");
+
+  const encabezados = [
+    "F. y Hora Solicitud",
+    "F. y Hora Aprob. Coordinador",
+    "F. y Hora V°B° Dir. Técnico",
+    "Sucursal",
+    "Código Insumo",
+    "Insumo",
+    "Cantidad",
+    "U.M.",
+    "F. y Hora Salida",
+    "Solicitante",
+    "Folio",
+    "Estado"
+  ];
+
+  const escaparCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+  const lineas = [
+    encabezados.map(escaparCsv).join(";"),
+    ...filas.map(r => [
+      fmtFechaHora(r.fecha_hora_solicitud || r.created_at),
+      fmtFechaHora(r.fecha_hora_coordinador),
+      fmtFechaHora(r.fecha_hora_dt),
+      r.sucursal || "",
+      r.id_insumo || "",
+      r.descripcion || "",
+      r.cantidad ?? 0,
+      r.um || "UN",
+      fmtFechaHora(r.fechaSalida),
+      r.solicitante || "",
+      r.folio || "",
+      r.estado || ""
+    ].map(escaparCsv).join(";"))
+  ];
+
+  const bom = "\uFEFF";
+  const blob = new Blob([bom + lineas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `Trazabilidad_${sucSel}_${mesSel}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  mostrarNotificacion(`Se exportaron ${filas.length} filas a Excel (.csv).`);
+}
   async function consultarReporteMensualBackend() {
     const sucursal = document.getElementById("reporteSucursalSelect").value;
     const mes = parseInt(document.getElementById("reporteMesSelect").value, 10);
