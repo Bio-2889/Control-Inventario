@@ -2339,11 +2339,12 @@ function filtrarTrazabilidad() {
       <td><small>${fmtFechaHora(r.fecha_hora_solicitud || r.created_at)}</small></td>
       <td><small>${fmtFechaHora(r.fecha_hora_coordinador)}</small></td>
       <td><small>${fmtFechaHora(r.fecha_hora_dt)}</small></td>
+      <td><small>${fmtFechaHora(r.fechaSalida)}</small></td>
       <td><span class="badge bg-secondary">${r.sucursal || ""}</span></td>
       <td><strong>${r.descripcion || ""}</strong> <small class="text-muted">(${r.id_insumo || ""})</small></td>
       <td class="text-center fw-bold">${r.cantidad ?? 0}</td>
       <td class="text-center">${r.um || "UN"}</td>
-      <td><small>${fmtFechaHora(r.fechaSalida)}</small></td>
+      
     </tr>
   `).join("");
 }
@@ -2362,12 +2363,12 @@ function exportarTrazabilidadExcel() {
     "F. y Hora Solicitud",
     "F. y Hora Aprob. Coordinador",
     "F. y Hora V°B° Dir. Técnico",
+    "F. y Hora Salida",
     "Sucursal",
     "Código Insumo",
     "Insumo",
     "Cantidad",
     "U.M.",
-    "F. y Hora Salida",
     "Solicitante",
     "Folio",
     "Estado"
@@ -2381,12 +2382,12 @@ function exportarTrazabilidadExcel() {
       fmtFechaHora(r.fecha_hora_solicitud || r.created_at),
       fmtFechaHora(r.fecha_hora_coordinador),
       fmtFechaHora(r.fecha_hora_dt),
+      fmtFechaHora(r.fechaSalida),
       r.sucursal || "",
       r.id_insumo || "",
       r.descripcion || "",
       r.cantidad ?? 0,
       r.um || "UN",
-      fmtFechaHora(r.fechaSalida),
       r.solicitante || "",
       r.folio || "",
       r.estado || ""
