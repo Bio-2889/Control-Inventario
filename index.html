@@ -1459,17 +1459,25 @@
   }
 
   function mostrarMetadataInsumo() {
-    const box = document.getElementById("boxMetadata");
-    const opt = obtenerOptionInsumoSeleccionado();
-    if (!opt) {
-      box.classList.add("d-none");
-      return;
-    }
-    box.classList.remove("d-none");
-    box.innerHTML = `<strong>Nombre:</strong> ${opt.dataset.nombre} | <strong>Stock:</strong> ${opt.dataset.stock} | <strong>U.M.:</strong> ${opt.dataset.um} | <strong>Estado:</strong> ${opt.dataset.estado}`;
-    validarStockDisponible();
+  const box = document.getElementById("boxMetadata");
+  const opt = obtenerOptionInsumoSeleccionado();
+  if (!opt) {
+    box.classList.add("d-none");
+    return;
   }
 
+  const stockNum = Number(opt.dataset.stock) || 0;
+  const estadoBase = String(opt.dataset.estado || "").trim().toUpperCase();
+  const estadoCalculado = stockNum > 0
+    ? (stockNum <= 10
+        ? "⚠️ STOCK CRÍTICO"
+        : (estadoBase && estadoBase !== "SIN STOCK" ? opt.dataset.estado : "✅ CON STOCK"))
+    : "❌ SIN STOCK";
+
+  box.classList.remove("d-none");
+  box.innerHTML = `<strong>Nombre:</strong> ${opt.dataset.nombre} | <strong>Stock:</strong> ${stockNum} | <strong>U.M.:</strong> ${opt.dataset.um} | <strong>Estado:</strong> ${estadoCalculado}`;
+  validarStockDisponible();
+}
   function validarStockDisponible() {
     const tipo = document.getElementById("tipoMovimiento").value;
     const opt = obtenerOptionInsumoSeleccionado();
