@@ -1862,10 +1862,11 @@
       return;
     }
 
-    const { data: ult } = await db.from("pedidos").select("folio").order("folio", { ascending: false }).limit(1);
-    const folio = (ult && ult.length ? Number(ult[0].folio) || 0 : 0) + 1;
-    const ahoraIso = new Date().toISOString();
-    const esCoord = Boolean(CONFIG_USUARIO_ACTUAL && CONFIG_USUARIO_ACTUAL.esCoordinador);
+    const sucursalesSinCoordinador = new Set(["ADMINISTRACION", "MAHO", "ESACHS", "KUNAMASTA"]);
+    const vaDirectoADT = sucursalesSinCoordinador.has(normalizarTexto(suc));
+    const estadoInicial = vaDirectoADT
+      ? "APROBADO_DT"
+      : (esCoord ? "APROBADO_COORDINADOR" : "PENDIENTE_COORDINADOR");
 
     const filas = items.map(it => ({
       folio,
@@ -1875,12 +1876,14 @@
       descripcion: it.descripcion,
       um: it.um,
       cantidad: it.cantidad,
-      estado: "PENDIENTE_COORDINADOR",
+      estado: estadoInicial,
       notas,
       observacion: it.observacion,
       fecha_hora_solicitud: ahoraIso,
-      fecha_hora_coordinador: esCoord ? ahoraIso : null,
-      usuario_coordinador: esCoord ? USUARIO_LOGUEADO : null
+      fecha_hora_coordinador: (esCoord || vaDirectoADT) ? ahoraIso : null,
+      usuario_coordinador: (esCoord || vaDirectoADT) ? USUARIO_LOGUEADO : null,
+      fecha_hora_dt: vaDirectoADT ? ahoraIso : null,
+      usuario_dt: vaDirectoADT ? USUARIO_LOGUEADO : null
     }));
 
     const { error } = await db.from("pedidos").insert(filas);
