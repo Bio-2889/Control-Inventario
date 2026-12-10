@@ -2014,11 +2014,11 @@
     const stockMap = {};
     INSUMOS_MONITOR_CACHE.forEach(i => stockMap[i.id] = i.stock);
 
-    const { data } = await db.from("pedidos").select("*").eq("estado", "APROBADO_DT").order("id", { ascending: true });
-    PEDIDOS_CARGADOS_CACHE = (data || []).map(p => ({
-      ...p,
-      stockDisponible: stockMap[String(p.id_insumo)] ?? 0
-    }));
+    const { data } = await db
+      .from("pedidos")
+      .select("*")
+      .ilike("estado", "APROBADO_DT")
+      .order("id", { ascending: true });
 
     const tbody = document.getElementById("tbodyAdminPedidos");
     if (!PEDIDOS_CARGADOS_CACHE.length) {
@@ -2209,15 +2209,14 @@
       const stockReal = stockActualMap[cod] ?? 0;
 
       // Si no hay stock suficiente para cubrir lo solicitado (o no se despachó), se registra el ajuste/recorte
-      if (stockReal < cantSol || stockReal <= 0) {
-        itemsAdecuados.push({
-          codigo: cod,
-          descripcion: pResto.descripcion,
-          um: pResto.um || "UN",
-          cantSolicitada: cantSol,
-          cantDespachada: 0,
-          diferencia: 0 - cantSol
-        });
+      itemsAdecuados.push({
+        codigo: cod,
+        descripcion: pResto.descripcion,
+        um: pResto.um || "UN",
+        cantSolicitada: cantSol,
+        cantDespachada: 0,
+        diferencia: 0 - cantSol
+      });
       }
     });
   }
