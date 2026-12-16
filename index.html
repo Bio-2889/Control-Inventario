@@ -1586,13 +1586,18 @@
       }
 
       const nuevoStock = bulnes + peninsula;
-      await db.from(TABLA_INVENTARIO).update({
+      const { error: errUpdate } = await db.from(TABLA_INVENTARIO).update({
         stock: nuevoStock,
         stock_bulnes: bulnes,
         stock_peninsula: peninsula
       }).eq("id", idFiltro);
 
-      await db.from("historial").insert({
+      if (errUpdate) {
+        mostrarNotificacion(`Error al actualizar stock de ${item.name}: ${errUpdate.message}`, "error");
+        continue;
+      }
+
+      const { error: errInsert } = await db.from("historial").insert({
         operador: USUARIO_LOGUEADO,
         tipo,
         destino_origen: destino,
@@ -1605,6 +1610,10 @@
         notas,
         bodega_origen: bodega
       });
+
+      if (errInsert) {
+        mostrarNotificacion(`Error al registrar historial de ${item.name}: ${errInsert.message}`, "error");
+      }
     }
 
     if (tipo === "SALIDA") {
@@ -1871,11 +1880,13 @@
       .limit(1);
     const folio = (ultimosFolios && ultimosFolios.length ? Number(ultimosFolios[0].folio) || 0 : 0) + 1;
 
-    const sucursalesSinCoordinador = new Set(["ADMINISTRACION", "MAHO", "ESACHS", "KUNAMASTA"]);
-    const vaDirectoADT = sucursalesSinCoordinador.has(normalizarTexto(suc));
-    const estadoInicial = vaDirectoADT
+    const esUsuarioAdministracion = normalizarTexto(USUARIO_LOGUEADO) === "ADMINISTRACION" || normalizarTexto(suc) === "ADMINISTRACION";
+    const sucursalesDirectoABodega = new Set(["MAHO", "ESACHS", "KUNAMASTA"]);
+    const vaDirectoABodega = sucursalesDirectoABodega.has(normalizarTexto(suc)) && !esUsuarioAdministracion;
+    const pasaDirectoADT = esUsuarioAdministracion || esCoord;
+    const estadoInicial = vaDirectoABodega
       ? "APROBADO_DT"
-      : (esCoord ? "APROBADO_COORDINADOR" : "PENDIENTE_COORDINADOR");
+      : (pasaDirectoADT ? "APROBADO_COORDINADOR" : "PENDIENTE_COORDINADOR");
 
     const filas = items.map(it => ({
       folio,
@@ -1889,10 +1900,10 @@
       notas,
       observacion: it.observacion,
       fecha_hora_solicitud: ahoraIso,
-      fecha_hora_coordinador: (esCoord || vaDirectoADT) ? ahoraIso : null,
-      usuario_coordinador: (esCoord || vaDirectoADT) ? USUARIO_LOGUEADO : null,
-      fecha_hora_dt: vaDirectoADT ? ahoraIso : null,
-      usuario_dt: vaDirectoADT ? USUARIO_LOGUEADO : null
+      fecha_hora_coordinador: (pasaDirectoADT || vaDirectoABodega) ? ahoraIso : null,
+      usuario_coordinador: (pasaDirectoADT || vaDirectoABodega) ? USUARIO_LOGUEADO : null,
+      fecha_hora_dt: vaDirectoABodega ? ahoraIso : null,
+      usuario_dt: vaDirectoABodega ? USUARIO_LOGUEADO : null
     }));
 
     const { error } = await db.from("pedidos").insert(filas);
