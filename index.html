@@ -1560,108 +1560,137 @@
   }
 
   async function procesarLoteManualCompleto() {
-    if (!LOTE_MANUAL_ITEMS.length) return;
-    const btn = document.getElementById("btnGuardarLoteManual");
-    btn.disabled = true;
-    btn.innerHTML = "⌛ Guardando lote...";
+  if (!LOTE_MANUAL_ITEMS.length) return;
+  const btn = document.getElementById("btnGuardarLoteManual");
+  btn.disabled = true;
+  btn.innerHTML = "⌛ Guardando lote...";
 
-    const tipo = document.getElementById("tipoMovimiento").value;
-    const bodega = document.getElementById("bodegaOrigen").value || "BULNES";
-    const destino = tipo === "INGRESO" ? document.getElementById("proveedor").value : document.getElementById("sucursal").value;
-    const notas = document.getElementById("notas").value.trim();
+  const tipo = document.getElementById("tipoMovimiento").value;
+  const bodega = document.getElementById("bodegaOrigen").value || "BULNES";
+  const destino = tipo === "INGRESO"
+    ? document.getElementById("proveedor").value
+    : document.getElementById("sucursal").value;
+  const notas = document.getElementById("notas").value.trim();
 
-    const { data: ultimos } = await db
-      .from("historial")
-      .select("correlativo")
-      .eq("tipo", tipo)
-      .order("correlativo", { ascending: false })
-      .limit(1);
+  const { data: ultimos } = await db
+    .from("historial")
+    .select("correlativo")
+    .eq("tipo", tipo)
+    .order("correlativo", { ascending: false })
+    .limit(1);
 
-    const correlativo = (ultimos && ultimos.length ? Number(ultimos[0].correlativo) || 0 : 0) + 1;
+  const correlativo = (ultimos && ultimos.length ? Number(ultimos[0].correlativo) || 0 : 0) + 1;
+  const itemsProcesados = [];
 
-    for (const item of LOTE_MANUAL_ITEMS) {
-      const idFiltro = /^\d+$/.test(String(item.idInsumo)) ? Number(item.idInsumo) : item.idInsumo;
-      const { data: actual } = await db
-        .from(TABLA_INVENTARIO)
-        .select("stock, stock_bulnes, stock_peninsula")
-        .eq("id", idFiltro)
-        .maybeSingle();
+  for (const item of LOTE_MANUAL_ITEMS) {
+    const idFiltro = String(item.idInsumo).trim();
 
-      let bulnes = actual ? Number(actual.stock_bulnes) || 0 : 0;
-      let peninsula = actual ? Number(actual.stock_peninsula) || 0 : 0;
+    const { data: actual, error: errSelect } = await db
+      .from(TABLA_INVENTARIO)
+      .select("id, stock, stock_bulnes, stock_peninsula")
+      .eq("id", idFiltro)
+      .maybeSingle();
 
-      if (tipo === "SALIDA" || tipo === "MERMA") {
-        if (bodega === "PENINSULA") peninsula = Math.max(0, peninsula - item.cantidad);
-        else bulnes = Math.max(0, bulnes - item.cantidad);
-      } else if (tipo === "INGRESO") {
-        if (bodega === "PENINSULA") peninsula += item.cantidad;
-        else bulnes += item.cantidad;
-      } else if (tipo === "AJUSTE") {
-        if (bodega === "PENINSULA") peninsula = item.cantidad;
-        else bulnes = item.cantidad;
-      }
+    if (errSelect || !actual) {
+      mostrarNotificacion(
+        `No se encontró el insumo ${idFiltro} (${item.name}) en ${TABLA_INVENTARIO}.`,
+        "error"
+      );
+      continue;
+    }
 
-      const nuevoStock = bulnes + peninsula;
-      const { error: errUpdate } = await db.from(TABLA_INVENTARIO).update({
+    let bulnes = Number(actual.stock_bulnes) || 0;
+    let peninsula = Number(actual.stock_peninsula) || 0;
+
+    if (tipo === "SALIDA" || tipo === "MERMA") {
+      if (bodega === "PENINSULA") peninsula = Math.max(0, peninsula - item.cantidad);
+      else bulnes = Math.max(0, bulnes - item.cantidad);
+    } else if (tipo === "INGRESO") {
+      if (bodega === "PENINSULA") peninsula += item.cantidad;
+      else bulnes += item.cantidad;
+    } else if (tipo === "AJUSTE") {
+      if (bodega === "PENINSULA") peninsula = item.cantidad;
+      else bulnes = item.cantidad;
+    }
+
+    const nuevoStock = bulnes + peninsula;
+
+    const { data: updatedRows, error: errUpdate } = await db
+      .from(TABLA_INVENTARIO)
+      .update({
         stock: nuevoStock,
         stock_bulnes: bulnes,
         stock_peninsula: peninsula
-      }).eq("id", idFiltro);
+      })
+      .eq("id", idFiltro)
+      .select("id");
 
-      if (errUpdate) {
-        mostrarNotificacion(`Error al actualizar stock de ${item.name}: ${errUpdate.message}`, "error");
-        continue;
-      }
-
-      const { error: errInsert } = await db.from("historial").insert({
-        operador: USUARIO_LOGUEADO,
-        tipo,
-        destino_origen: destino,
-        referencia_nota: notas,
-        id_insumo: String(item.idInsumo),
-        descripcion: item.name,
-        cantidad: item.cantidad,
-        fecha_vencimiento: item.fechaVenc,
-        correlativo,
-        notas,
-        bodega_origen: bodega
-      });
-
-      if (errInsert) {
-        mostrarNotificacion(`Error al registrar historial de ${item.name}: ${errInsert.message}`, "error");
-      }
+    if (errUpdate || !updatedRows || updatedRows.length === 0) {
+      mostrarNotificacion(
+        `Error: No se pudo actualizar el stock de ${item.name}${errUpdate ? ": " + errUpdate.message : ""}.`,
+        "error"
+      );
+      continue;
     }
 
-    if (tipo === "SALIDA") {
-      const hoyStr = new Date().toLocaleDateString("es-CL");
-      const htmlComprobante = generarHtmlComprobanteOriginal({
-        tipoDocumento: "SALIDA",
-        numero: correlativo,
-        entregadoA: destino,
-        bodega,
-        fecha: hoyStr,
-        notas,
-        incluirFirmaEntrega: true,
-        filas: LOTE_MANUAL_ITEMS.map(it => ({
-          categoria: it.categoria || "General",
-          codigo: it.idInsumo,
-          descripcion: it.name,
-          um: it.um || "UN",
-          cantidad: it.cantidad,
-          fechaVencimiento: it.fechaVenc || "S/V",
-          observacion: notas
-        }))
-      });
-      imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
+    const { error: errInsert } = await db.from("historial").insert({
+      operador: USUARIO_LOGUEADO,
+      tipo,
+      destino_origen: destino,
+      referencia_nota: notas,
+      id_insumo: idFiltro,
+      descripcion: item.name,
+      cantidad: item.cantidad,
+      fecha_vencimiento: item.fechaVenc,
+      correlativo,
+      notas,
+      bodega_origen: bodega
+    });
+
+    if (errInsert) {
+      mostrarNotificacion(`Error al registrar historial de ${item.name}: ${errInsert.message}`, "error");
+      continue;
     }
 
-    LOTE_MANUAL_ITEMS = [];
-    renderizarTablaLoteManual();
-    document.getElementById("notas").value = "";
-    btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Guardar Lote de Movimientos en Historial';
-    mostrarNotificacion(`Lote de ${tipo} N° ${correlativo} guardado con éxito.`);
-    await recargarTablaMonitor();
+    itemsProcesados.push(item);
   }
+
+  if (tipo === "SALIDA" && itemsProcesados.length > 0) {
+    const hoyStr = new Date().toLocaleDateString("es-CL");
+    const htmlComprobante = generarHtmlComprobanteOriginal({
+      tipoDocumento: "SALIDA",
+      numero: correlativo,
+      entregadoA: destino,
+      bodega,
+      fecha: hoyStr,
+      notas,
+      incluirFirmaEntrega: true,
+      filas: itemsProcesados.map(it => ({
+        categoria: it.categoria || "General",
+        codigo: it.idInsumo,
+        descripcion: it.name,
+        um: it.um || "UN",
+        cantidad: it.cantidad,
+        fechaVencimiento: it.fechaVenc || "S/V",
+        observacion: notas
+      }))
+    });
+    imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
+  }
+
+  LOTE_MANUAL_ITEMS = [];
+  renderizarTablaLoteManual();
+  document.getElementById("notas").value = "";
+  btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Guardar Lote de Movimientos en Historial';
+
+  if (itemsProcesados.length > 0) {
+    mostrarNotificacion(`Lote de ${tipo} N° ${correlativo} guardado con éxito (${itemsProcesados.length} ítems).`);
+  } else {
+    mostrarNotificacion("No se pudo procesar ningún ítem del lote.", "error");
+  }
+
+  await recargarTablaMonitor();
+}
 
   async function recargarTablaMonitor() {
     await cargarCatalogosIniciales();
