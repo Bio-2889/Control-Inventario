@@ -2192,11 +2192,26 @@
     });
 
     const idFiltro = /^\d+$/.test(String(p.id_insumo)) ? Number(p.id_insumo) : p.id_insumo;
-    const nuevoStock = Math.max(0, Number(p.stockDisponible) - cantFinal);
+
+    // --- INICIO MODIFICACIÓN: Actualizar stock total y stock_bulnes ---
+    const { data: actual } = await db
+      .from(TABLA_INVENTARIO)
+      .select("stock, stock_bulnes, stock_peninsula")
+      .eq("id", idFiltro)
+      .maybeSingle();
+
+    const bulnesActual = Number(actual?.stock_bulnes) || 0;
+    const peninsulaActual = Number(actual?.stock_peninsula) || 0;
+    const nuevoBulnes = Math.max(0, bulnesActual - cantFinal);
+    const nuevoStock = nuevoBulnes + peninsulaActual;
 
     await db.from(TABLA_INVENTARIO)
-      .update({ stock: nuevoStock })
+      .update({
+        stock: nuevoStock,
+        stock_bulnes: nuevoBulnes
+      })
       .eq("id", idFiltro);
+    // --- FIN MODIFICACIÓN ---
 
     await db.from("pedidos")
       .update({ estado: "DESPACHADO", fecha_vencimiento: venc })
