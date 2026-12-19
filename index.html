@@ -150,6 +150,7 @@
     <button class="nav-link d-none" id="tab-subbodegas" onclick="cambiarPestaña('panel-subbodegas', this)">Stock por Bodegas</button>
     <button class="nav-link" id="tab-reporte-mensual" onclick="cambiarPestaña('panel-reporte-mensual', this)">Reporte Mensual</button>
     <button class="nav-link d-none" id="tab-trazabilidad" onclick="cambiarPestaña('panel-trazabilidad', this)">Trazabilidad</button>
+    <button class="nav-link d-none" id="tab-reimpresion" onclick="cambiarPestaña('panel-reimpresion', this)">Reimpresión</button>
   </div>
 
   <!-- 1. REGISTRO MANUAL (LOTES) -->
@@ -615,6 +616,60 @@
       </table>
     </div>
   </div>
+
+  <!-- 10. REIMPRESIÓN DE COMPROBANTES -->
+  <div id="panel-reimpresion" class="tab-panel-content">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <h5 class="label-bold m-0 text-primary"><i class="bi bi-printer-fill me-2"></i>Reimpresión de Comprobantes</h5>
+        <small class="text-muted fw-bold">Solicitudes de Pedido y Salidas agrupadas por número de documento</small>
+      </div>
+      <button type="button" class="btn btn-outline-primary btn-sm fw-bold" onclick="cargarModuloReimpresion()">
+        🔄 Actualizar Listado
+      </button>
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-md-3">
+        <label class="form-label small fw-bold mb-1" for="filtroTipoReimpresion">Tipo de Documento</label>
+        <select id="filtroTipoReimpresion" class="form-select form-select-sm" onchange="filtrarReimpresion()">
+          <option value="">Todos (Solicitudes y Salidas)</option>
+          <option value="SOLICITUD">Solo Solicitudes</option>
+          <option value="SALIDA">Solo Salidas</option>
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-bold mb-1" for="filtroSucursalReimpresion">Sucursal / Destino</label>
+        <select id="filtroSucursalReimpresion" class="form-select form-select-sm" onchange="filtrarReimpresion()">
+          <option value="">Todas las sucursales</option>
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small fw-bold mb-1" for="txtBuscarReimpresion">Buscar por N° o Sucursal</label>
+        <input type="text" id="txtBuscarReimpresion" class="form-control form-control-sm"
+          placeholder="🔍 Ej: 15, 42, HEMATOLOGIA..." oninput="filtrarReimpresion()">
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped table-bordered align-middle small">
+        <thead class="table-dark">
+          <tr>
+            <th class="text-center" style="width: 12%;">Tipo</th>
+            <th class="text-center" style="width: 10%;">N° Doc.</th>
+            <th style="width: 18%;">Fecha</th>
+            <th style="width: 22%;">Sucursal / Destino</th>
+            <th class="text-center" style="width: 10%;">Ítems</th>
+            <th style="width: 13%;">Referencia</th>
+            <th class="text-center" style="width: 15%;">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyReimpresion">
+          <tr><td colspan="7" class="text-center text-muted py-4">Presione Actualizar Listado para cargar documentos.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
   
 <!-- MODAL GRÁFICO MERMAS -->
@@ -653,17 +708,17 @@
 
   const MATRIZ_USUARIOS = {
     "COORDINADORLAB": {
-      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones", "tab-reimpresion"],
       sucursales: ["HEMATOLOGIA", "MICROBIOLOGIA", "INMUNOQUIMICA"],
       esCoordinador: true
     },
     "COORDINADORUTM": {
-      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones", "tab-reimpresion"],
       sucursales: ["UTM ALTOBIO", "UTM BIOSUR", "UTM PENINSULA", "UTM BIOPRAT", "UTM ALTOBIOSUR"],
       esCoordinador: true
     },
     "COORDINADORADM": {
-      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones", "tab-reimpresion"],
       sucursales: ["ADM ALTOBIO", "ADM BIOSUR", "ADM PENINSULA", "ADM BIOPRAT", "BIOEXPRESS", "ADM ALTOBIOSUR"],
       esCoordinador: true
     },
@@ -672,21 +727,21 @@
       sucursales: null
     },
     "BODEGA": {
-      modulos: ["tab-solicitud", "tab-reporte-mensual"],
+      modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-reimpresion"],
       sucursales: ["ESACHS", "MAHO"]
     },
     "DIRECTORTECNICO": {
-      modulos: ["tab-aprobaciones", "tab-mermas", "tab-subbodegas", "tab-trazabilidad"],
+      modulos: ["tab-aprobaciones", "tab-mermas", "tab-subbodegas", "tab-trazabilidad", "tab-reimpresion"],
       sucursales: null,
       esDT: true
     },
     "ADMIN": {
-      modulos: ["tab-solicitud", "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor", "tab-subbodegas", "tab-mermas", "tab-trazabilidad", "tab-reporte-mensual"],
+      modulos: ["tab-solicitud", "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor", "tab-subbodegas", "tab-mermas", "tab-trazabilidad", "tab-reporte-mensual", "tab-reimpresion"],
       sucursales: null,
       esAdmin: true
     },
     "ADMINISTRACION": {
-      modulos: ["tab-solicitud", "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor", "tab-subbodegas", "tab-mermas", "tab-trazabilidad", "tab-reporte-mensual"],
+      modulos: ["tab-solicitud", "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor", "tab-subbodegas", "tab-mermas", "tab-trazabilidad", "tab-reporte-mensual", "tab-reimpresion"],
       sucursales: null,
       esAdmin: true
     }
@@ -701,6 +756,7 @@
   var INSUMOS_MONITOR_CACHE = [];
   var TRAZABILIDAD_CACHE = [];
   var TRAZABILIDAD_FILTRADA_CACHE = [];
+  var REIMPRESION_CACHE = [];
   var ULTIMO_REPORTE_MENSUAL = null;
 
   const PLANILLAS_POR_SUCURSAL = {
@@ -1351,7 +1407,8 @@
 
     const todosLosTabs = [
       "tab-manual", "tab-aprobaciones", "tab-masivo", "tab-monitor",
-      "tab-mermas", "tab-solicitud", "tab-subbodegas", "tab-reporte-mensual", "tab-trazabilidad"
+      "tab-mermas", "tab-solicitud", "tab-subbodegas", "tab-reporte-mensual",
+      "tab-trazabilidad", "tab-reimpresion"
     ];
     todosLosTabs.forEach(tabId => {
       const el = document.getElementById(tabId);
@@ -1437,6 +1494,7 @@
     if (id === "panel-subbodegas") recargarTablaSubbodegas();
     if (id === "panel-solicitud") actualizarCatalogoPorSucursalUTM();
     if (id === "panel-trazabilidad") cargarModuloTrazabilidad();
+    if (id === "panel-reimpresion") cargarModuloReimpresion();
   }
 
   function alternarCamposDinamicos() {
@@ -1459,25 +1517,23 @@
   }
 
   function mostrarMetadataInsumo() {
-  const box = document.getElementById("boxMetadata");
-  const opt = obtenerOptionInsumoSeleccionado();
-  if (!opt) {
-    box.classList.add("d-none");
-    return;
+    const box = document.getElementById("boxMetadata");
+    const opt = obtenerOptionInsumoSeleccionado();
+    if (!opt) {
+      box.classList.add("d-none");
+      return;
+    }
+
+    const stockNum = Number(opt.dataset.stock) || 0;
+    const estadoCalculado = stockNum > 0
+      ? (stockNum <= 10 ? "⚠️ STOCK CRÍTICO" : "✅ CON STOCK")
+      : "❌ SIN STOCK";
+
+    box.classList.remove("d-none");
+    box.innerHTML = `<strong>Nombre:</strong> ${opt.dataset.nombre} | <strong>Stock:</strong> ${stockNum} | <strong>U.M.:</strong> ${opt.dataset.um} | <strong>Estado:</strong> ${estadoCalculado}`;
+    validarStockDisponible();
   }
 
-  const stockNum = Number(opt.dataset.stock) || 0;
-  const estadoCalculado = stockNum > 0
-    ? (stockNum <= 10 ? "⚠️ STOCK CRÍTICO" : "✅ CON STOCK")
-    : "❌ SIN STOCK";
-
-  box.classList.remove("d-none");
-  box.innerHTML = `<strong>Nombre:</strong> ${opt.dataset.nombre} | <strong>Stock:</strong> ${stockNum} | <strong>U.M.:</strong> ${opt.dataset.um} | <strong>Estado:</strong> ${estadoCalculado}`;
-  validarStockDisponible();
-}
-
-
-  
   function validarStockDisponible() {
     const tipo = document.getElementById("tipoMovimiento").value;
     const opt = obtenerOptionInsumoSeleccionado();
@@ -1491,49 +1547,50 @@
   }
 
   function agregarInsumoAlLoteManual() {
-  const tipo = document.getElementById("tipoMovimiento").value;
-  const opt = obtenerOptionInsumoSeleccionado();
-  const cantInput = document.getElementById("cantidad");
-  const vencInput = document.getElementById("vencimientoIndividual");
-  const rawVal = cantInput.value.trim();
-  const cantidad = parseFloat(rawVal);
+    const tipo = document.getElementById("tipoMovimiento").value;
+    const opt = obtenerOptionInsumoSeleccionado();
+    const cantInput = document.getElementById("cantidad");
+    const vencInput = document.getElementById("vencimientoIndividual");
+    const rawVal = cantInput.value.trim();
+    const cantidad = parseFloat(rawVal);
 
-  const esInvalido =
-    !opt ||
-    rawVal === "" ||
-    isNaN(cantidad) ||
-    (tipo === "AJUSTE" ? cantidad < 0 : cantidad <= 0);
+    const esInvalido =
+      !opt ||
+      rawVal === "" ||
+      isNaN(cantidad) ||
+      (tipo === "AJUSTE" ? cantidad < 0 : cantidad <= 0);
 
-  if (esInvalido) {
-    mostrarNotificacion(
-      tipo === "AJUSTE"
-        ? "Seleccione un insumo válido y una cantidad mayor o igual a 0."
-        : "Seleccione un insumo válido y una cantidad mayor a 0.",
-      "error"
-    );
-    return;
+    if (esInvalido) {
+      mostrarNotificacion(
+        tipo === "AJUSTE"
+          ? "Seleccione un insumo válido y una cantidad mayor o igual a 0."
+          : "Seleccione un insumo válido y una cantidad mayor a 0.",
+        "error"
+      );
+      return;
+    }
+
+    if (!document.getElementById("alertaStockInsuficiente").classList.contains("d-none")) {
+      mostrarNotificacion("La cantidad supera el stock disponible.", "error");
+      return;
+    }
+
+    LOTE_MANUAL_ITEMS.push({
+      idInsumo: opt.dataset.id,
+      name: opt.dataset.nombre,
+      categoria: opt.dataset.categoria || "General",
+      um: opt.dataset.um || "UN",
+      cantidad,
+      fechaVenc: vencInput.value || "S/V"
+    });
+
+    document.getElementById("txtInputInsumo").value = "";
+    cantInput.value = "1";
+    vencInput.value = "";
+    document.getElementById("boxMetadata").classList.add("d-none");
+    renderizarTablaLoteManual();
   }
 
-  if (!document.getElementById("alertaStockInsuficiente").classList.contains("d-none")) {
-    mostrarNotificacion("La cantidad supera el stock disponible.", "error");
-    return;
-  }
-
-  LOTE_MANUAL_ITEMS.push({
-    idInsumo: opt.dataset.id,
-    name: opt.dataset.nombre,
-    categoria: opt.dataset.categoria || "General",
-    um: opt.dataset.um || "UN",
-    cantidad,
-    fechaVenc: vencInput.value || "S/V"
-  });
-
-  document.getElementById("txtInputInsumo").value = "";
-  cantInput.value = "1";
-  vencInput.value = "";
-  document.getElementById("boxMetadata").classList.add("d-none");
-  renderizarTablaLoteManual();
-}
   function eliminarItemLoteManual(idx) {
     LOTE_MANUAL_ITEMS.splice(idx, 1);
     renderizarTablaLoteManual();
@@ -1560,137 +1617,137 @@
   }
 
   async function procesarLoteManualCompleto() {
-  if (!LOTE_MANUAL_ITEMS.length) return;
-  const btn = document.getElementById("btnGuardarLoteManual");
-  btn.disabled = true;
-  btn.innerHTML = "⌛ Guardando lote...";
+    if (!LOTE_MANUAL_ITEMS.length) return;
+    const btn = document.getElementById("btnGuardarLoteManual");
+    btn.disabled = true;
+    btn.innerHTML = "⌛ Guardando lote...";
 
-  const tipo = document.getElementById("tipoMovimiento").value;
-  const bodega = document.getElementById("bodegaOrigen").value || "BULNES";
-  const destino = tipo === "INGRESO"
-    ? document.getElementById("proveedor").value
-    : document.getElementById("sucursal").value;
-  const notas = document.getElementById("notas").value.trim();
+    const tipo = document.getElementById("tipoMovimiento").value;
+    const bodega = document.getElementById("bodegaOrigen").value || "BULNES";
+    const destino = tipo === "INGRESO"
+      ? document.getElementById("proveedor").value
+      : document.getElementById("sucursal").value;
+    const notas = document.getElementById("notas").value.trim();
 
-  const { data: ultimos } = await db
-    .from("historial")
-    .select("correlativo")
-    .eq("tipo", tipo)
-    .order("correlativo", { ascending: false })
-    .limit(1);
+    const { data: ultimos } = await db
+      .from("historial")
+      .select("correlativo")
+      .eq("tipo", tipo)
+      .order("correlativo", { ascending: false })
+      .limit(1);
 
-  const correlativo = (ultimos && ultimos.length ? Number(ultimos[0].correlativo) || 0 : 0) + 1;
-  const itemsProcesados = [];
+    const correlativo = (ultimos && ultimos.length ? Number(ultimos[0].correlativo) || 0 : 0) + 1;
+    const itemsProcesados = [];
 
-  for (const item of LOTE_MANUAL_ITEMS) {
-    const idFiltro = String(item.idInsumo).trim();
+    for (const item of LOTE_MANUAL_ITEMS) {
+      const idFiltro = String(item.idInsumo).trim();
 
-    const { data: actual, error: errSelect } = await db
-      .from(TABLA_INVENTARIO)
-      .select("id, stock, stock_bulnes, stock_peninsula")
-      .eq("id", idFiltro)
-      .maybeSingle();
+      const { data: actual, error: errSelect } = await db
+        .from(TABLA_INVENTARIO)
+        .select("id, stock, stock_bulnes, stock_peninsula")
+        .eq("id", idFiltro)
+        .maybeSingle();
 
-    if (errSelect || !actual) {
-      mostrarNotificacion(
-        `No se encontró el insumo ${idFiltro} (${item.name}) en ${TABLA_INVENTARIO}.`,
-        "error"
-      );
-      continue;
+      if (errSelect || !actual) {
+        mostrarNotificacion(
+          `No se encontró el insumo ${idFiltro} (${item.name}) en ${TABLA_INVENTARIO}.`,
+          "error"
+        );
+        continue;
+      }
+
+      let bulnes = Number(actual.stock_bulnes) || 0;
+      let peninsula = Number(actual.stock_peninsula) || 0;
+
+      if (tipo === "SALIDA" || tipo === "MERMA") {
+        if (bodega === "PENINSULA") peninsula = Math.max(0, peninsula - item.cantidad);
+        else bulnes = Math.max(0, bulnes - item.cantidad);
+      } else if (tipo === "INGRESO") {
+        if (bodega === "PENINSULA") peninsula += item.cantidad;
+        else bulnes += item.cantidad;
+      } else if (tipo === "AJUSTE") {
+        if (bodega === "PENINSULA") peninsula = item.cantidad;
+        else bulnes = item.cantidad;
+      }
+
+      const nuevoStock = bulnes + peninsula;
+
+      const { data: updatedRows, error: errUpdate } = await db
+        .from(TABLA_INVENTARIO)
+        .update({
+          stock: nuevoStock,
+          stock_bulnes: bulnes,
+          stock_peninsula: peninsula
+        })
+        .eq("id", idFiltro)
+        .select("id");
+
+      if (errUpdate || !updatedRows || updatedRows.length === 0) {
+        mostrarNotificacion(
+          `Error: No se pudo actualizar el stock de ${item.name}${errUpdate ? ": " + errUpdate.message : ""}.`,
+          "error"
+        );
+        continue;
+      }
+
+      const { error: errInsert } = await db.from("historial").insert({
+        operador: USUARIO_LOGUEADO,
+        tipo,
+        destino_origen: destino,
+        referencia_nota: notas,
+        id_insumo: idFiltro,
+        descripcion: item.name,
+        cantidad: item.cantidad,
+        fecha_vencimiento: item.fechaVenc,
+        correlativo,
+        notas,
+        bodega_origen: bodega
+      });
+
+      if (errInsert) {
+        mostrarNotificacion(`Error al registrar historial de ${item.name}: ${errInsert.message}`, "error");
+        continue;
+      }
+
+      itemsProcesados.push(item);
     }
 
-    let bulnes = Number(actual.stock_bulnes) || 0;
-    let peninsula = Number(actual.stock_peninsula) || 0;
-
-    if (tipo === "SALIDA" || tipo === "MERMA") {
-      if (bodega === "PENINSULA") peninsula = Math.max(0, peninsula - item.cantidad);
-      else bulnes = Math.max(0, bulnes - item.cantidad);
-    } else if (tipo === "INGRESO") {
-      if (bodega === "PENINSULA") peninsula += item.cantidad;
-      else bulnes += item.cantidad;
-    } else if (tipo === "AJUSTE") {
-      if (bodega === "PENINSULA") peninsula = item.cantidad;
-      else bulnes = item.cantidad;
+    if (tipo === "SALIDA" && itemsProcesados.length > 0) {
+      const hoyStr = new Date().toLocaleDateString("es-CL");
+      const htmlComprobante = generarHtmlComprobanteOriginal({
+        tipoDocumento: "SALIDA",
+        numero: correlativo,
+        entregadoA: destino,
+        bodega,
+        fecha: hoyStr,
+        notas,
+        incluirFirmaEntrega: true,
+        filas: itemsProcesados.map(it => ({
+          categoria: it.categoria || "General",
+          codigo: it.idInsumo,
+          descripcion: it.name,
+          um: it.um || "UN",
+          cantidad: it.cantidad,
+          fechaVencimiento: it.fechaVenc || "S/V",
+          observacion: notas
+        }))
+      });
+      imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
     }
 
-    const nuevoStock = bulnes + peninsula;
+    LOTE_MANUAL_ITEMS = [];
+    renderizarTablaLoteManual();
+    document.getElementById("notas").value = "";
+    btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Guardar Lote de Movimientos en Historial';
 
-    const { data: updatedRows, error: errUpdate } = await db
-      .from(TABLA_INVENTARIO)
-      .update({
-        stock: nuevoStock,
-        stock_bulnes: bulnes,
-        stock_peninsula: peninsula
-      })
-      .eq("id", idFiltro)
-      .select("id");
-
-    if (errUpdate || !updatedRows || updatedRows.length === 0) {
-      mostrarNotificacion(
-        `Error: No se pudo actualizar el stock de ${item.name}${errUpdate ? ": " + errUpdate.message : ""}.`,
-        "error"
-      );
-      continue;
+    if (itemsProcesados.length > 0) {
+      mostrarNotificacion(`Lote de ${tipo} N° ${correlativo} guardado con éxito (${itemsProcesados.length} ítems).`);
+    } else {
+      mostrarNotificacion("No se pudo procesar ningún ítem del lote.", "error");
     }
 
-    const { error: errInsert } = await db.from("historial").insert({
-      operador: USUARIO_LOGUEADO,
-      tipo,
-      destino_origen: destino,
-      referencia_nota: notas,
-      id_insumo: idFiltro,
-      descripcion: item.name,
-      cantidad: item.cantidad,
-      fecha_vencimiento: item.fechaVenc,
-      correlativo,
-      notas,
-      bodega_origen: bodega
-    });
-
-    if (errInsert) {
-      mostrarNotificacion(`Error al registrar historial de ${item.name}: ${errInsert.message}`, "error");
-      continue;
-    }
-
-    itemsProcesados.push(item);
+    await recargarTablaMonitor();
   }
-
-  if (tipo === "SALIDA" && itemsProcesados.length > 0) {
-    const hoyStr = new Date().toLocaleDateString("es-CL");
-    const htmlComprobante = generarHtmlComprobanteOriginal({
-      tipoDocumento: "SALIDA",
-      numero: correlativo,
-      entregadoA: destino,
-      bodega,
-      fecha: hoyStr,
-      notas,
-      incluirFirmaEntrega: true,
-      filas: itemsProcesados.map(it => ({
-        categoria: it.categoria || "General",
-        codigo: it.idInsumo,
-        descripcion: it.name,
-        um: it.um || "UN",
-        cantidad: it.cantidad,
-        fechaVencimiento: it.fechaVenc || "S/V",
-        observacion: notas
-      }))
-    });
-    imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlComprobante);
-  }
-
-  LOTE_MANUAL_ITEMS = [];
-  renderizarTablaLoteManual();
-  document.getElementById("notas").value = "";
-  btn.innerHTML = '<i class="bi bi-cloud-arrow-up-fill me-1"></i> Guardar Lote de Movimientos en Historial';
-
-  if (itemsProcesados.length > 0) {
-    mostrarNotificacion(`Lote de ${tipo} N° ${correlativo} guardado con éxito (${itemsProcesados.length} ítems).`);
-  } else {
-    mostrarNotificacion("No se pudo procesar ningún ítem del lote.", "error");
-  }
-
-  await recargarTablaMonitor();
-}
 
   async function recargarTablaMonitor() {
     await cargarCatalogosIniciales();
@@ -2170,172 +2227,163 @@
   }
 
   async function procesarDespachoMasivoGlobal() {
-  const checks = document.querySelectorAll(".check-pedido-item:checked");
-  if (!checks.length) return;
+    const checks = document.querySelectorAll(".check-pedido-item:checked");
+    if (!checks.length) return;
 
-  const { data: ult } = await db
-    .from("historial")
-    .select("correlativo")
-    .eq("tipo", "SALIDA")
-    .order("correlativo", { ascending: false })
-    .limit(1);
+    const { data: ult } = await db
+      .from("historial")
+      .select("correlativo")
+      .eq("tipo", "SALIDA")
+      .order("correlativo", { ascending: false })
+      .limit(1);
 
-  const correlativo = (ult && ult.length ? Number(ult[0].correlativo) || 0 : 0) + 1;
+    const correlativo = (ult && ult.length ? Number(ult[0].correlativo) || 0 : 0) + 1;
 
-  const filasComprobante = [];
-  const itemsAdecuados = [];
-  const idsPedidosDespachados = new Set();
-  const codigosDespachados = new Set();
-  const foliosAfectados = new Set();
-  const sucursalesAfectadas = new Set();
-  let primerPedido = null;
+    const filasComprobante = [];
+    const itemsAdecuados = [];
+    const idsPedidosDespachados = new Set();
+    const codigosDespachados = new Set();
+    const foliosAfectados = new Set();
+    const sucursalesAfectadas = new Set();
+    let primerPedido = null;
 
-  for (const cb of checks) {
-    const idx = Number(cb.dataset.index);
-    const p = PEDIDOS_CARGADOS_CACHE[idx];
-    if (!p) continue;
-    if (!primerPedido) primerPedido = p;
+    for (const cb of checks) {
+      const idx = Number(cb.dataset.index);
+      const p = PEDIDOS_CARGADOS_CACHE[idx];
+      if (!p) continue;
+      if (!primerPedido) primerPedido = p;
 
-    idsPedidosDespachados.add(String(p.id));
-    codigosDespachados.add(String(p.id_insumo));
-    if (p.folio != null && String(p.folio).trim() !== "") foliosAfectados.add(String(p.folio));
-    if (p.sucursal) sucursalesAfectadas.add(String(p.sucursal));
+      idsPedidosDespachados.add(String(p.id));
+      codigosDespachados.add(String(p.id_insumo));
+      if (p.folio != null && String(p.folio).trim() !== "") foliosAfectados.add(String(p.folio));
+      if (p.sucursal) sucursalesAfectadas.add(String(p.sucursal));
 
-    const cantSolicitada = Number(p.cantidad) || 0;
-    const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
-    const venc = document.getElementById("admin_venc_" + idx).value || "S/V";
-    const obs = (document.getElementById("admin_obs_" + idx).value || "").trim();
+      const cantSolicitada = Number(p.cantidad) || 0;
+      const cantFinal = parseFloat(document.getElementById("admin_cant_" + idx).value) || 0;
+      const venc = document.getElementById("admin_venc_" + idx).value || "S/V";
+      const obs = (document.getElementById("admin_obs_" + idx).value || "").trim();
 
-    await db.from("historial").insert({
-      operador: USUARIO_LOGUEADO,
-      tipo: "SALIDA",
-      destino_origen: p.sucursal,
-      referencia_nota: `Solicitud N° ${p.folio}`,
-      id_insumo: String(p.id_insumo),
-      descripcion: p.descripcion,
-      cantidad: cantFinal,
-      fecha_vencimiento: venc,
-      correlativo,
-      notas: obs,
-      bodega_origen: "BULNES"
-    });
+      await db.from("historial").insert({
+        operador: USUARIO_LOGUEADO,
+        tipo: "SALIDA",
+        destino_origen: p.sucursal,
+        referencia_nota: `Solicitud N° ${p.folio}`,
+        id_insumo: String(p.id_insumo),
+        descripcion: p.descripcion,
+        cantidad: cantFinal,
+        fecha_vencimiento: venc,
+        correlativo,
+        notas: obs,
+        bodega_origen: "BULNES"
+      });
 
-    const idFiltro = /^\d+$/.test(String(p.id_insumo)) ? Number(p.id_insumo) : p.id_insumo;
+      const idFiltro = /^\d+$/.test(String(p.id_insumo)) ? Number(p.id_insumo) : p.id_insumo;
 
-    // --- INICIO MODIFICACIÓN: Actualizar stock total y stock_bulnes ---
-    const { data: actual } = await db
-      .from(TABLA_INVENTARIO)
-      .select("stock, stock_bulnes, stock_peninsula")
-      .eq("id", idFiltro)
-      .maybeSingle();
+      const { data: actual } = await db
+        .from(TABLA_INVENTARIO)
+        .select("stock, stock_bulnes, stock_peninsula")
+        .eq("id", idFiltro)
+        .maybeSingle();
 
-    const bulnesActual = Number(actual?.stock_bulnes) || 0;
-    const peninsulaActual = Number(actual?.stock_peninsula) || 0;
-    const nuevoBulnes = Math.max(0, bulnesActual - cantFinal);
-    const nuevoStock = nuevoBulnes + peninsulaActual;
+      const bulnesActual = Number(actual?.stock_bulnes) || 0;
+      const peninsulaActual = Number(actual?.stock_peninsula) || 0;
+      const nuevoBulnes = Math.max(0, bulnesActual - cantFinal);
+      const nuevoStock = nuevoBulnes + peninsulaActual;
 
-    await db.from(TABLA_INVENTARIO)
-      .update({
-        stock: nuevoStock,
-        stock_bulnes: nuevoBulnes
-      })
-      .eq("id", idFiltro);
-    // --- FIN MODIFICACIÓN ---
+      await db.from(TABLA_INVENTARIO)
+        .update({
+          stock: nuevoStock,
+          stock_bulnes: nuevoBulnes
+        })
+        .eq("id", idFiltro);
 
-    await db.from("pedidos")
-      .update({ estado: "DESPACHADO", fecha_vencimiento: venc })
-      .eq("id", p.id);
+      await db.from("pedidos")
+        .update({ estado: "DESPACHADO", fecha_vencimiento: venc })
+        .eq("id", p.id);
 
-    const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(p.id_insumo));
-    filasComprobante.push({
-      categoria: insCache?.categoria || "General",
-      codigo: p.id_insumo,
-      descripcion: p.descripcion,
-      um: p.um || "UN",
-      cantidad: cantFinal,
-      fechaVencimiento: venc,
-      observacion: obs
-    });
-
-    if (cantFinal !== cantSolicitada) {
-      itemsAdecuados.push({
+      const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(p.id_insumo));
+      filasComprobante.push({
+        categoria: insCache?.categoria || "General",
         codigo: p.id_insumo,
         descripcion: p.descripcion,
         um: p.um || "UN",
-        cantSolicitada,
-        cantDespachada: cantFinal,
-        diferencia: cantFinal - cantSolicitada
+        cantidad: cantFinal,
+        fechaVencimiento: venc,
+        observacion: obs
+      });
+
+      if (cantFinal !== cantSolicitada) {
+        itemsAdecuados.push({
+          codigo: p.id_insumo,
+          descripcion: p.descripcion,
+          um: p.um || "UN",
+          cantSolicitada,
+          cantDespachada: cantFinal,
+          diferencia: cantFinal - cantSolicitada
+        });
+      }
+    }
+
+    if (foliosAfectados.size > 0) {
+      const foliosNums = Array.from(foliosAfectados)
+        .map(f => (/^\d+$/.test(f) ? Number(f) : f));
+
+      const { data: restoSolicitud } = await db
+        .from("pedidos")
+        .select("*")
+        .in("folio", foliosNums);
+
+      (restoSolicitud || []).forEach(pResto => {
+        const yaProcesado = idsPedidosDespachados.has(String(pResto.id)) || codigosDespachados.has(String(pResto.id_insumo));
+        if (yaProcesado) return;
+        if (String(pResto.estado || "").toUpperCase() === "DESPACHADO") return;
+
+        const cantSol = Number(pResto.cantidad) || 0;
+        if (cantSol <= 0) return;
+
+        itemsAdecuados.push({
+          codigo: String(pResto.id_insumo),
+          descripcion: pResto.descripcion,
+          um: pResto.um || "UN",
+          cantSolicitada: cantSol,
+          cantDespachada: 0,
+          diferencia: 0 - cantSol
+        });
       });
     }
-  }
 
-  // Buscar todos los ítems de la misma solicitud (folio) que quedaron sin despachar en este lote
-  if (foliosAfectados.size > 0) {
-    const foliosNums = Array.from(foliosAfectados)
-      .map(f => (/^\d+$/.test(f) ? Number(f) : f));
+    const hoyStr = new Date().toLocaleDateString("es-CL");
+    const htmlComprobante = generarHtmlComprobanteOriginal({
+      tipoDocumento: "SALIDA",
+      numero: correlativo,
+      solicitudNumero: primerPedido?.folio || "",
+      entregadoA: primerPedido?.sucursal || "",
+      fecha: hoyStr,
+      incluirFirmaEntrega: true,
+      filas: filasComprobante
+    });
 
-    const { data: restoSolicitud } = await db
-      .from("pedidos")
-      .select("*")
-      .in("folio", foliosNums);
-
-    const stockActualMap = {};
-    INSUMOS_MONITOR_CACHE.forEach(i => { stockActualMap[String(i.id)] = Number(i.stock) || 0; });
-
-    (restoSolicitud || []).forEach(pResto => {
-      const yaProcesado = idsPedidosDespachados.has(String(pResto.id)) || codigosDespachados.has(String(pResto.id_insumo));
-      if (yaProcesado) return;
-      if (String(pResto.estado || "").toUpperCase() === "DESPACHADO") return;
-
-      const cantSol = Number(pResto.cantidad) || 0;
-      if (cantSol <= 0) return;
-
-      const cod = String(pResto.id_insumo);
-      const stockReal = stockActualMap[cod] ?? 0;
-
-      // Todo ítem del mismo folio que no fue despachado en este lote queda con 0 despachado
-      itemsAdecuados.push({
-        codigo: cod,
-        descripcion: pResto.descripcion,
-        um: pResto.um || "UN",
-        cantSolicitada: cantSol,
-        cantDespachada: 0,
-        diferencia: 0 - cantSol
+    let htmlFinal = htmlComprobante;
+    if (itemsAdecuados.length > 0) {
+      const solNum = primerPedido?.folio || "S/N";
+      const htmlDeclaracion = generarHtmlDeclaracionAdecuacion({
+        solicitudNumero: solNum,
+        sucursalDestino: primerPedido?.sucursal || "",
+        salidaNumero: correlativo,
+        fechaEmision: fmtFechaCorta(new Date()),
+        solicitanteNombre: primerPedido?.solicitante || "Coordinador / Solicitante de Pedido",
+        itemsAdecuados
       });
-    });
+      htmlFinal += `<div style="page-break-before: always; break-before: page;"></div>${htmlDeclaracion}`;
+    }
+
+    imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlFinal);
+
+    mostrarNotificacion(`Se despacharon ${checks.length} ítems bajo Salida N° ${correlativo}.`);
+    cargarPedidosPendientesAdmin();
+    recargarTablaMonitor();
   }
 
-  const hoyStr = new Date().toLocaleDateString("es-CL");
-  const htmlComprobante = generarHtmlComprobanteOriginal({
-    tipoDocumento: "SALIDA",
-    numero: correlativo,
-    solicitudNumero: primerPedido?.folio || "",
-    entregadoA: primerPedido?.sucursal || "",
-    fecha: hoyStr,
-    incluirFirmaEntrega: true,
-    filas: filasComprobante
-  });
-
-  let htmlFinal = htmlComprobante;
-  if (itemsAdecuados.length > 0) {
-    const solNum = primerPedido?.folio || "S/N";
-    const htmlDeclaracion = generarHtmlDeclaracionAdecuacion({
-      solicitudNumero: solNum,
-      sucursalDestino: primerPedido?.sucursal || "",
-      salidaNumero: correlativo,
-      fechaEmision: fmtFechaCorta(new Date()),
-      solicitanteNombre: primerPedido?.solicitante || "Coordinador / Solicitante de Pedido",
-      itemsAdecuados
-    });
-    htmlFinal += `<div style="page-break-before: always; break-before: page;"></div>${htmlDeclaracion}`;
-  }
-
-  imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlFinal);
-
-  mostrarNotificacion(`Se despacharon ${checks.length} ítems bajo Salida N° ${correlativo}.`);
-  cargarPedidosPendientesAdmin();
-  recargarTablaMonitor();
-}
   function poblarSelectorSucursalesTrazabilidad(filas) {
     const sel = document.getElementById("filtroSucursalTrazabilidad");
     if (!sel) return;
@@ -2516,6 +2564,256 @@
     mostrarNotificacion(`Se exportaron ${filas.length} filas a Excel (.csv).`);
   }
 
+  /* ==================== MÓDULO REIMPRESIÓN ==================== */
+  async function reimprimirSolicitudPorFolio(folio) {
+    if (!folio) return;
+    const { data: items, error } = await db
+      .from("pedidos")
+      .select("*")
+      .eq("folio", folio)
+      .order("id", { ascending: true });
+
+    if (error || !items || !items.length) {
+      mostrarNotificacion(`No se encontraron ítems para la Solicitud N° ${folio}.`, "error");
+      return;
+    }
+
+    const primero = items[0];
+    const html = generarHtmlComprobanteOriginal({
+      tipoDocumento: "SOLICITUD",
+      numero: folio,
+      entregadoA: primero.sucursal || "General",
+      fecha: fmtFechaCorta(primero.fecha_hora_solicitud || primero.created_at),
+      notas: primero.notas || "",
+      incluirFirmaEntrega: true,
+      filas: items.map(it => {
+        const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(it.id_insumo));
+        return {
+          categoria: insCache?.categoria || "General",
+          codigo: it.id_insumo,
+          descripcion: it.descripcion,
+          um: it.um || "UN",
+          cantidad: it.cantidad,
+          fechaVencimiento: it.fecha_vencimiento || "S/V",
+          observacion: it.observacion || ""
+        };
+      })
+    });
+
+    imprimirHtmlEnVentana(`SOLICITUD N° ${folio}`, html);
+  }
+
+  async function reimprimirSalidaConDeclaracion(correlativo, folioOpcional) {
+    if (!correlativo) return;
+
+    const { data: itemsSalida, error } = await db
+      .from("historial")
+      .select("*")
+      .eq("tipo", "SALIDA")
+      .eq("correlativo", correlativo)
+      .order("id", { ascending: true });
+
+    if (error || !itemsSalida || !itemsSalida.length) {
+      mostrarNotificacion(`No se encontraron ítems para la Salida N° ${correlativo}.`, "error");
+      return;
+    }
+
+    const primero = itemsSalida[0];
+    const matchSol = String(primero.referencia_nota || "").match(/\d+/);
+    const folio = folioOpcional || (matchSol ? Number(matchSol[0]) : null);
+
+    let htmlFinal = generarHtmlComprobanteOriginal({
+      tipoDocumento: "SALIDA",
+      numero: correlativo,
+      solicitudNumero: folio || "",
+      entregadoA: primero.destino_origen || "General",
+      bodega: primero.bodega_origen || "",
+      fecha: fmtFechaCorta(primero.created_at),
+      notas: primero.notas || "",
+      incluirFirmaEntrega: true,
+      filas: itemsSalida.map(it => {
+        const insCache = INSUMOS_MONITOR_CACHE.find(i => String(i.id) === String(it.id_insumo));
+        return {
+          categoria: insCache?.categoria || "General",
+          codigo: it.id_insumo,
+          descripcion: it.descripcion,
+          um: insCache?.um || "UN",
+          cantidad: it.cantidad,
+          fechaVencimiento: it.fecha_vencimiento || "S/V",
+          observacion: it.notas || ""
+        };
+      })
+    });
+
+    if (folio) {
+      const { data: itemsSolicitud } = await db
+        .from("pedidos")
+        .select("*")
+        .eq("folio", folio)
+        .order("id", { ascending: true });
+
+      if (itemsSolicitud && itemsSolicitud.length) {
+        const despachadoPorCodigo = {};
+        itemsSalida.forEach(s => {
+          const cod = String(s.id_insumo).trim();
+          despachadoPorCodigo[cod] = (despachadoPorCodigo[cod] || 0) + (Number(s.cantidad) || 0);
+        });
+
+        const itemsAdecuados = [];
+        itemsSolicitud.forEach(p => {
+          const cod = String(p.id_insumo).trim();
+          const cantSol = Number(p.cantidad) || 0;
+          const cantDesp = despachadoPorCodigo[cod] || 0;
+          if (cantDesp !== cantSol) {
+            itemsAdecuados.push({
+              codigo: cod,
+              descripcion: p.descripcion,
+              um: p.um || "UN",
+              cantSolicitada: cantSol,
+              cantDespachada: cantDesp,
+              diferencia: cantDesp - cantSol
+            });
+          }
+        });
+
+        if (itemsAdecuados.length > 0) {
+          const primerSol = itemsSolicitud[0];
+          htmlFinal += `<div style="page-break-before: always; break-before: page;"></div>`;
+          htmlFinal += generarHtmlDeclaracionAdecuacion({
+            solicitudNumero: folio,
+            sucursalDestino: primerSol?.sucursal || primero.destino_origen || "",
+            salidaNumero: correlativo,
+            fechaEmision: fmtFechaCorta(primero.created_at),
+            solicitanteNombre: primerSol?.solicitante || "Coordinador / Solicitante de Pedido",
+            itemsAdecuados
+          });
+        }
+      }
+    }
+
+    imprimirHtmlEnVentana(`SALIDA N° ${correlativo}`, htmlFinal);
+  }
+
+  async function cargarModuloReimpresion() {
+    const tbody = document.getElementById("tbodyReimpresion");
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">⌛ Cargando documentos...</td></tr>';
+
+    const [resPedidos, resSalidas] = await Promise.all([
+      db.from("pedidos").select("*").order("id", { ascending: false }).limit(500),
+      db.from("historial").select("*").eq("tipo", "SALIDA").order("id", { ascending: false }).limit(500)
+    ]);
+
+    if (resPedidos.error || resSalidas.error) {
+      tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-3">Error al cargar comprobantes.</td></tr>`;
+      return;
+    }
+
+    const solicitudesMap = {};
+    (resPedidos.data || []).forEach(p => {
+      if (p.folio == null || String(p.folio).trim() === "") return;
+      const key = String(p.folio);
+      if (!solicitudesMap[key]) {
+        solicitudesMap[key] = {
+          tipo: "SOLICITUD",
+          numero: Number(p.folio) || p.folio,
+          fechaRaw: p.fecha_hora_solicitud || p.created_at,
+          sucursal: p.sucursal || "General",
+          items: 0,
+          referencia: p.solicitante || ""
+        };
+      }
+      solicitudesMap[key].items += 1;
+    });
+
+    const salidasMap = {};
+    (resSalidas.data || []).forEach(s => {
+      if (s.correlativo == null || String(s.correlativo).trim() === "") return;
+      const key = String(s.correlativo);
+      if (!salidasMap[key]) {
+        const matchSol = String(s.referencia_nota || "").match(/\d+/);
+        salidasMap[key] = {
+          tipo: "SALIDA",
+          numero: Number(s.correlativo) || s.correlativo,
+          fechaRaw: s.created_at,
+          sucursal: s.destino_origen || "General",
+          items: 0,
+          referencia: matchSol ? `Sol. N° ${matchSol[0]}` : (s.bodega_origen || ""),
+          folioAsociado: matchSol ? Number(matchSol[0]) : null
+        };
+      }
+      salidasMap[key].items += 1;
+    });
+
+    REIMPRESION_CACHE = [
+      ...Object.values(solicitudesMap),
+      ...Object.values(salidasMap)
+    ].sort((a, b) => new Date(b.fechaRaw || 0) - new Date(a.fechaRaw || 0));
+
+    const sel = document.getElementById("filtroSucursalReimpresion");
+    if (sel) {
+      const valActual = sel.value;
+      const unicas = Array.from(new Set(REIMPRESION_CACHE.map(x => x.sucursal).filter(Boolean))).sort();
+      sel.innerHTML = '<option value="">Todas las sucursales</option>' +
+        unicas.map(s => `<option value="${s}">${s}</option>`).join("");
+      if (valActual && unicas.includes(valActual)) sel.value = valActual;
+    }
+
+    filtrarReimpresion();
+  }
+
+  function filtrarReimpresion() {
+    const tipoSel = document.getElementById("filtroTipoReimpresion")?.value || "";
+    const sucSel = (document.getElementById("filtroSucursalReimpresion")?.value || "").trim().toUpperCase();
+    const q = (document.getElementById("txtBuscarReimpresion")?.value || "").toLowerCase().trim();
+
+    const lista = REIMPRESION_CACHE.filter(r => {
+      if (tipoSel && r.tipo !== tipoSel) return false;
+      if (sucSel && normalizarTexto(r.sucursal) !== normalizarTexto(sucSel)) return false;
+      if (q) {
+        const ok = String(r.numero).toLowerCase().includes(q) ||
+                   String(r.sucursal).toLowerCase().includes(q) ||
+                   String(r.referencia).toLowerCase().includes(q);
+        if (!ok) return false;
+      }
+      return true;
+    });
+
+    const tbody = document.getElementById("tbodyReimpresion");
+    if (!tbody) return;
+
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No se encontraron comprobantes con esos filtros.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista.map(r => {
+      const esSol = r.tipo === "SOLICITUD";
+      const badge = esSol
+        ? `<span class="badge bg-primary">SOLICITUD</span>`
+        : `<span class="badge bg-danger">SALIDA</span>`;
+      const btn = esSol
+        ? `<button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="reimprimirSolicitudPorFolio(${r.numero})">
+             <i class="bi bi-printer me-1"></i> Ver PDF
+           </button>`
+        : `<button type="button" class="btn btn-sm btn-outline-danger fw-bold" onclick="reimprimirSalidaConDeclaracion(${r.numero}, ${r.folioAsociado || 'null'})">
+             <i class="bi bi-printer me-1"></i> Ver PDF
+           </button>`;
+
+      return `
+        <tr>
+          <td class="text-center">${badge}</td>
+          <td class="text-center fw-bold">N° ${r.numero}</td>
+          <td><small>${fmtFechaHora(r.fechaRaw)}</small></td>
+          <td><span class="badge bg-secondary">${r.sucursal}</span></td>
+          <td class="text-center fw-bold">${r.items}</td>
+          <td><small>${r.referencia || "—"}</small></td>
+          <td class="text-center">${btn}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
   async function consultarReporteMensualBackend() {
     const sucursal = document.getElementById("reporteSucursalSelect").value;
     const mes = parseInt(document.getElementById("reporteMesSelect").value, 10);
@@ -2657,6 +2955,7 @@
     PEDIDOS_CARGADOS_CACHE = [];
     TRAZABILIDAD_CACHE = [];
     TRAZABILIDAD_FILTRADA_CACHE = [];
+    REIMPRESION_CACHE = [];
     ULTIMO_REPORTE_MENSUAL = null;
 
     document.querySelectorAll(".tab-panel-content").forEach(p => {
@@ -2665,7 +2964,7 @@
     });
     document.querySelectorAll(".nav-tabs-custom .nav-link").forEach(b => b.classList.remove("active"));
 
-    ["tbodyLoteManual", "tbodyPreAprobacionDT", "tbodyAdminPedidos", "tbodyMonitor", "tbodyMermas", "tbodySubbodegas", "tbodyReporteMensual", "tbodyCarroPedido", "tbodyTrazabilidad"].forEach(id => {
+    ["tbodyLoteManual", "tbodyPreAprobacionDT", "tbodyAdminPedidos", "tbodyMonitor", "tbodyMermas", "tbodySubbodegas", "tbodyReporteMensual", "tbodyCarroPedido", "tbodyTrazabilidad", "tbodyReimpresion"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerHTML = "";
     });
