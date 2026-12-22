@@ -535,12 +535,13 @@
               <th style="width: 8%; text-align:center;">U.M.</th>
               <th style="width: 10%; text-align:center;">Stock</th>
               <th style="width: 12%; text-align:center;">Sugerido</th>
-              <th style="width: 14%; text-align:center;">Cantidad a Solicitar</th>
-              <th style="width: 15%;">Observaciones</th>
+              <th style="width: 10%; text-align:center;">Existencia Real</th>
+              <th style="width: 13%; text-align:center;">Cantidad a Solicitar</th>
+              <th style="width: 14%;">Observaciones</th>
             </tr>
           </thead>
           <tbody id="tbodyCarroPedido">
-            <tr><td colspan="7" class="text-center text-muted py-3">Cargando catálogo...</td></tr>
+            <tr><td colspan="8" class="text-center text-muted py-3">Cargando catálogo...</td></tr>
           </tbody>
         </table>
       </div>
@@ -1895,10 +1896,11 @@
       : null;
 
     let mapaSugeridos = {};
+    let mapaExistenciaReal = {};
     if (SESION_ES_UTM && suc) {
       const { data: sugs } = await db
         .from("sugeridos_mensuales")
-        .select("codigo, cantidad_sugerida, stock_suficiente, origen_lista")
+        .select("codigo, cantidad_sugerida, stock_suficiente, existencia_real, origen_lista")
         .eq("periodo", periodoInput)
         .ilike("origen_lista", `%${suc}%`);
 
@@ -1907,6 +1909,7 @@
         mapaSugeridos[clave] = s.stock_suficiente
           ? "Stock Suficiente"
           : (Number(s.cantidad_sugerida) || 0);
+        mapaExistenciaReal[clave] = s.existencia_real ?? "—";
       });
     }
 
@@ -1918,8 +1921,9 @@
             <th style="width: 8%; text-align:center;">U.M.</th>
             <th style="width: 10%; text-align:center;">Stock</th>
             <th style="width: 12%; text-align:center;">Sugerido</th>
-            <th style="width: 14%; text-align:center;">Cantidad a Solicitar</th>
-            <th style="width: 15%;">Observaciones</th>
+            <th style="width: 10%; text-align:center;">Existencia Real</th>
+            <th style="width: 13%; text-align:center;">Cantidad a Solicitar</th>
+            <th style="width: 14%;">Observaciones</th>
           </tr>`
         : `<tr>
             <th style="width: 12%;">Código</th>
@@ -1936,14 +1940,18 @@
       : INSUMOS_MONITOR_CACHE;
 
     if (!listaFiltrada.length) {
-      tbody.innerHTML = `<tr><td colspan="${SESION_ES_UTM ? 7 : 6}" class="text-center text-muted py-3">No hay insumos autorizados para la sucursal seleccionada.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${SESION_ES_UTM ? 8 : 6}" class="text-center text-muted py-3">No hay insumos autorizados para la sucursal seleccionada.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = listaFiltrada.map(ins => {
       const sugVal = mapaSugeridos[normalizarTexto(ins.nombre)] ?? mapaSugeridos[normalizarTexto(ins.id)] ?? 0;
+      const existRealVal = mapaExistenciaReal[normalizarTexto(ins.nombre)] ?? mapaExistenciaReal[normalizarTexto(ins.id)] ?? "—";
       const celdaSugerido = SESION_ES_UTM
         ? `<td class="text-center fw-bold text-primary">${sugVal}</td>`
+        : "";
+      const celdaExistenciaReal = SESION_ES_UTM
+        ? `<td class="text-center fw-bold text-dark">${existRealVal}</td>`
         : "";
       return `<tr>
         <td><span class="badge bg-secondary">${ins.id}</span></td>
@@ -1951,6 +1959,7 @@
         <td class="text-center">${ins.um}</td>
         <td class="text-center fw-bold">${ins.stock}</td>
         ${celdaSugerido}
+        ${celdaExistenciaReal}
         <td>
           <input type="number" min="0" value="0" class="form-control form-control-sm cantidad-solicitar text-center mx-auto"
                  style="max-width:110px;" data-id="${ins.id}" data-nombre="${ins.nombre}" data-um="${ins.um}">
