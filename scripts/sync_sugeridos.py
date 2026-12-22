@@ -68,6 +68,22 @@ def _parsear_a_solicitar(valor) -> tuple[int, bool]:
     return 0, _normalizar_booleano(texto)
 
 
+def _parsear_existencia_real(valor) -> int | None:
+  if valor is None or isinstance(valor, bool):
+    return None
+  if isinstance(valor, (int, float)):
+    return int(round(float(valor)))
+
+  texto = str(valor).strip()
+  if not texto or texto in ("-", "—", "N/A", "S/I"):
+    return None
+
+  try:
+    return int(round(float(texto.replace(",", "."))))
+  except ValueError:
+    return None
+
+
 def leer_sugeridos_desde_excel(ruta_archivo: str) -> list[dict]:
   wb = openpyxl.load_workbook(ruta_archivo, data_only=True)
   registros = []
@@ -127,6 +143,17 @@ def leer_sugeridos_desde_excel(ruta_archivo: str) -> list[dict]:
     col_origen = buscar_opcional(
         ["origen_lista", "origen", "lista", "utm", "sucursal"]
     )
+    col_existencia = buscar_opcional([
+        "existencia_real",
+        "existencia real",
+        "existencia",
+        "stock real",
+        "stock_real",
+        "stock actual",
+        "stock_actual",
+        "stock",
+        "saldo",
+    ])
 
     for fila in filas[fila_enc_idx + 1 :]:
       prod_raw = fila[col_codigo] if col_codigo < len(fila) else None
@@ -147,7 +174,14 @@ def leer_sugeridos_desde_excel(ruta_archivo: str) -> list[dict]:
           True if stock_suf_por_texto else _normalizar_booleano(stock_raw)
       )
 
-      if cantidad_sugerida <= 0 and not stock_suficiente:
+      existencia_raw = (
+          fila[col_existencia]
+          if (col_existencia is not None and col_existencia < len(fila))
+          else None
+      )
+      existencia_real = _parsear_existencia_real(existencia_raw)
+
+      if cantidad_sugerida <= 0 and not stock_suficiente and existencia_real is None:
         continue
 
       origen_raw = (
@@ -167,6 +201,7 @@ def leer_sugeridos_desde_excel(ruta_archivo: str) -> list[dict]:
           "codigo": producto_str,
           "cantidad_sugerida": cantidad_sugerida,
           "stock_suficiente": stock_suficiente,
+          "existencia_real": existencia_real,
       })
 
   return registros
@@ -210,6 +245,8 @@ def sincronizar_a_supabase(registros: list[dict]):
       f"Sincronización completada: {len(registros_unicos)} registros enviados"
       f" para el periodo {PERIODO}."
   )
+
+
 def main():
   descargar_excel()
   registros = leer_sugeridos_desde_excel(RUTA_EXCEL)
