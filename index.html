@@ -708,7 +708,6 @@
     "BIOEXPRESS", "ADMINISTRACION", "ESACHS", "MAHO", "CORMUDESI", "KUNAMASTA"
   ];
 
-  // Reimpresión (tab-reimpresion) habilitado exclusivamente para FINANZAS y ADMIN/ADMINISTRACION
   const MATRIZ_USUARIOS = {
     "COORDINADORLAB": {
       modulos: ["tab-solicitud", "tab-reporte-mensual", "tab-aprobaciones"],
@@ -1947,24 +1946,45 @@
     tbody.innerHTML = listaFiltrada.map(ins => {
       const sugVal = mapaSugeridos[normalizarTexto(ins.nombre)] ?? mapaSugeridos[normalizarTexto(ins.id)] ?? 0;
       const existRealVal = mapaExistenciaReal[normalizarTexto(ins.nombre)] ?? mapaExistenciaReal[normalizarTexto(ins.id)] ?? "—";
+
+      // Bloquear solo si es usuario UTM y el Sugerido es 0 (o vacío), omitiendo Existencia Real
+      const sugEsCero = (sugVal === 0 || sugVal === "0" || String(sugVal).trim() === "");
+      const bloqueadoUTM = SESION_ES_UTM && sugEsCero;
+
       const celdaSugerido = SESION_ES_UTM
-        ? `<td class="text-center fw-bold text-primary">${sugVal}</td>`
+        ? `<td class="text-center fw-bold ${bloqueadoUTM ? 'text-muted' : 'text-primary'}">${sugVal}</td>`
         : "";
       const celdaExistenciaReal = SESION_ES_UTM
         ? `<td class="text-center fw-bold text-dark">${existRealVal}</td>`
         : "";
-      return `<tr>
+
+      return `<tr class="${bloqueadoUTM ? 'table-light text-muted' : ''}" data-bloqueado-utm="${bloqueadoUTM ? '1' : '0'}">
         <td><span class="badge bg-secondary">${ins.id}</span></td>
-        <td><strong>${ins.nombre}</strong></td>
+        <td>
+          <strong>${ins.nombre}</strong>
+          ${bloqueadoUTM ? '<div class="small text-danger mt-1"><i class="bi bi-lock-fill me-1"></i>Bloqueado: sugerido en 0</div>' : ''}
+        </td>
         <td class="text-center">${ins.um}</td>
         <td class="text-center fw-bold">${ins.stock}</td>
         ${celdaSugerido}
         ${celdaExistenciaReal}
         <td>
-          <input type="number" min="0" value="0" class="form-control form-control-sm cantidad-solicitar text-center mx-auto"
-                 style="max-width:110px;" data-id="${ins.id}" data-nombre="${ins.nombre}" data-um="${ins.um}">
+          <input type="number" min="0" value="0"
+                 class="form-control form-control-sm cantidad-solicitar text-center mx-auto"
+                 style="max-width:110px;"
+                 data-id="${ins.id}"
+                 data-nombre="${ins.nombre}"
+                 data-um="${ins.um}"
+                 data-bloqueado-utm="${bloqueadoUTM ? '1' : '0'}"
+                 ${bloqueadoUTM ? 'disabled title="No puede solicitar: Sugerido en 0"' : ''}>
         </td>
-        <td><input type="text" class="form-control form-control-sm observacion-solicitar" id="obs_${ins.id}" placeholder="Observaciones..."></td>
+        <td>
+          <input type="text"
+                 class="form-control form-control-sm observacion-solicitar"
+                 id="obs_${ins.id}"
+                 placeholder="${bloqueadoUTM ? 'Bloqueado' : 'Observaciones...'}"
+                 ${bloqueadoUTM ? 'disabled' : ''}>
+        </td>
       </tr>`;
     }).join("");
   }
@@ -1974,8 +1994,17 @@
     const notas = document.getElementById("pedidoNotas").value.trim();
 
     const items = [];
+    let intentoBloqueado = false;
+
     document.querySelectorAll(".cantidad-solicitar").forEach(inp => {
       const cant = parseFloat(inp.value) || 0;
+      const esBloqueado = inp.dataset.bloqueadoUtm === "1";
+
+      if (cant > 0 && SESION_ES_UTM && esBloqueado) {
+        intentoBloqueado = true;
+        return;
+      }
+
       if (cant > 0) {
         const id = inp.dataset.id;
         items.push({
@@ -1987,8 +2016,17 @@
         });
       }
     });
+
+    if (intentoBloqueado) {
+      mostrarNotificacion(
+        "No puede enviar el pedido: hay insumos UTM con Sugerido en 0.",
+        "error"
+      );
+      return;
+    }
+
     if (!items.length) {
-      mostrarNotificacion("Ingrese una cantidad mayor a 0 en al menos un insumo.", "error");
+      mostrarNotificacion("Ingrese una cantidad mayor a 0 en al menos un insumo habilitado.", "error");
       return;
     }
 
@@ -2933,14 +2971,14 @@
 
     const hoja = XLSX.utils.json_to_sheet(filasExcel);
     hoja["!cols"] = [
-      { wch: 16 }, // Código
-      { wch: 40 }, // Insumo
-      { wch: 8 },  // U.M.
-      { wch: 14 }, // Cant. Pedido
-      { wch: 18 }, // N° Solicitud
-      { wch: 16 }, // Cant. Despachada
-      { wch: 12 }, // Diferencia
-      { wch: 18 }  // N° Salida
+      { wch: 16 },
+      { wch: 40 },
+      { wch: 8 },
+      { wch: 14 },
+      { wch: 18 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 18 }
     ];
 
     const libro = XLSX.utils.book_new();
